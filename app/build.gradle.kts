@@ -7,8 +7,10 @@ val repoDataDir = rootProject.file("data")
 val generatedRepoAssetsDir = layout.buildDirectory.dir("generated/repoAssets")
 
 val syncRepoDataToAssets by tasks.registering(Sync::class) {
-    from(repoDataDir)
-    into(generatedRepoAssetsDir.map { it.dir("data") })
+    from(repoDataDir) {
+        into("data")
+    }
+    into(generatedRepoAssetsDir)
 }
 
 android {
@@ -25,7 +27,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDir(generatedRepoAssetsDir)
+            assets.srcDir(syncRepoDataToAssets)
         }
     }
 
@@ -62,10 +64,6 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-}
-
-tasks.named("preBuild").configure {
-    dependsOn(syncRepoDataToAssets)
 }
 
 dependencies {

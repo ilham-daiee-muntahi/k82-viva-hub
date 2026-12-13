@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.K82VivaHub" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#7CD0FF</item>
+        <item name="colorOnPrimary">#00344A</item>
+        <item name="colorPrimaryContainer">#004C69</item>
+        <item name="colorOnPrimaryContainer">#C4E7FF</item>
+        <item name="colorSecondaryContainer">#354A57</item>
+        <item name="colorOnSecondaryContainer">#D2E5F4</item>
+        <item name="colorSurface">#101417</item>
+        <item name="colorOnSurface">#E0E3E7</item>
+        <item name="colorOnSurfaceVariant">#C1C7CE</item>
+        <item name="colorOutlineVariant">#41484D</item>
+    </style>
+</resources>

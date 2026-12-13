@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">K-82 Viva Hub</string>
+    <string name="cd_modules_menu">Modules &amp; Stats</string>
+    <string name="action_digest">Highlight Digest</string>
+    <string name="action_sync">Data Sync</string>
+    <string name="action_settings">Study Settings</string>
+    <string name="action_theme">App Theme</string>
+    <string name="action_about">About</string>
+    <string name="nav_bank">Bank</string>
+    <string name="nav_finder">Card Finder</string>
+    <string name="nav_mock">Mock</string>
+    <string name="nav_soe">SOE Mock</string>
+    <string name="nav_flash">Flashcards</string>
+    <string name="sync_title">Question Bank Data Sync</string>
+    <string name="sync_subtitle">Incremental updates from GitHub repository</string>
+    <string name="sync_now">Check &amp; Update Now</string>
+    <string name="sync_wifi_only">Auto-update on Wi-Fi only</string>
+    <string name="sync_reset_bundled">Reset to Bundled Data</string>
+</resources>

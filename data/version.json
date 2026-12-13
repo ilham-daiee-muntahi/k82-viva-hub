@@ -1,0 +1,182 @@
+{
+  "version": "2026.12.13-0945",
+  "generated_at": "2026-12-13T09:45:36Z",
+  "file_count": 35,
+  "files": {
+    "anatomy/b1_cell_biology_and_genetics.js": {
+      "size": 91702,
+      "sha256": "340a919ba4e0dc95f26b7deea9e2dfd48395094afbf610e5ab212d5279f508d5",
+      "git_sha": "4703030ad46e7ab94a5a756421bda21b62b70dd6"
+    },
+    "anatomy/b1_cns_and_eyeball.js": {
+      "size": 1842059,
+      "sha256": "99fbaf1a779e1dae323b320bd639bea07c82b8f5d1c11a21adf8dc651eb3de0b",
+      "git_sha": "46bc86139dffcde692fb32a74ef2ab7fe145d9ef"
+    },
+    "anatomy/b1_general_anatomy_and_general_embryology.js": {
+      "size": 96151,
+      "sha256": "d44fc924c8f71d6c04ca6f551cd0523f798bc4350aca3f1d05f583b3ed0e8996",
+      "git_sha": "16198ee109050b80faadd8cf4f502f6af418f3e0"
+    },
+    "anatomy/b1_general_histology.js": {
+      "size": 102199,
+      "sha256": "bf686e2fe05ab7ae78ccc0ee78c819cc387f3f14278cc1b48c9103b114114d35",
+      "git_sha": "6028aa744de2a9d5129bd08a18f2a6464d65d186"
+    },
+    "anatomy/b1_head_and_neck.js": {
+      "size": 1501756,
+      "sha256": "4b93ccf9fd6f6c7cfd97f6cb901b80f7c063ccbaefc9ff1fe424c5725a4ac619",
+      "git_sha": "634a7eeca5066bfb8488b6adaf2368b416c63df7"
+    },
+    "anatomy/b1_practical_and_viva_exam_hub.js": {
+      "size": 229701,
+      "sha256": "f502144cc996ca251bbfaa4c5a45fa6eaba2e9afbafd38d260c236ed7ffbd2a1",
+      "git_sha": "848739d2e578bcfde5a8d55ef08e13a3c7fc332e"
+    },
+    "anatomy/b1_thorax.js": {
+      "size": 1376310,
+      "sha256": "707089a7bb584f8b5b37bafe579a1a99cf7f195ab031a9a4b11a539404aad0b4",
+      "git_sha": "f1a6df919a094a478972dc777512cc30f9c3f8dd"
+    },
+    "anatomy/b2_abdomen_and_pelvis.js": {
+      "size": 540029,
+      "sha256": "6901b8c1b02fc8f7479e32a39a5a3a7f17c665662727418e76cc87c515cd6ee6",
+      "git_sha": "cbba42093c3a30fca67462ecf25025d2b23be7dd"
+    },
+    "anatomy/b2_general_anatomy_board_ii.js": {
+      "size": 427726,
+      "sha256": "3d66de82859e7fe608e5612c1bd2b024cb09fcfab8a1255a8df6c85cbd318f2a",
+      "git_sha": "3f8eec5f7c34cdbc8ec028d87592ae7681d7fbf9"
+    },
+    "anatomy/b2_inferior_extremity.js": {
+      "size": 211151,
+      "sha256": "3abf3ceb4369f4892bd168c5bc02733e9dbb4112f6d87a81b64646a041a8c42a",
+      "git_sha": "411aca218d1b7cd367033dab03a9900a5857b997"
+    },
+    "anatomy/b2_practical_and_viva_exam_hub.js": {
+      "size": 319385,
+      "sha256": "bfa3709eda88bc709160bf246254e7d650912d3d26f2082d323b8b593ec10669",
+      "git_sha": "4c2c6852bc727972a9182bb4d5e76b66c043225c"
+    },
+    "anatomy/b2_superior_extremity.js": {
+      "size": 349125,
+      "sha256": "409a489da180dfae3f35c36f35ffe2a7fb51c14fbabe6f24be081d44a5d4879f",
+      "git_sha": "5c08ca8eb64ddf8a0c37d578b23afc2f05622fab"
+    },
+    "anatomy/b2_systemic_and_general_embryology.js": {
+      "size": 308629,
+      "sha256": "0638e948b94f789fcf8c5ccae92aeb5b119e3b9a392f62f99fc774d98f4aaa0f",
+      "git_sha": "a353368c75459a1424b6ced7bee6b46f8f4810ec"
+    },
+    "anatomy/b2_systemic_histology.js": {
+      "size": 62469,
+      "sha256": "411c91e839b36bc45a0e65d8f4b6bb09340464eb89e8cdacd94b4b9f37baff84",
+      "git_sha": "1c086036c5a1c380037a41d5935a8eb7ad6243d8"
+    },
+    "anatomy/k80_cards.js": {
+      "size": 726838,
+      "sha256": "f9f2b085cddd0dc5c87b377445d55b6343a7f6e2b4a39eaed6bf187cf8e5fe26",
+      "git_sha": "8886f05559c0b183bcef745f9e2801e42e5baf42"
+    },
+    "anatomy/manifest.js": {
+      "size": 3465,
+      "sha256": "da3123e740eadb806d68c0fd46e5b0a28a7ac46bd3123733bf09a0170b071879",
+      "git_sha": "07c621e7bf957f3ba13af96849a9920c9962862e"
+    },
+    "biochemistry/card_1.js": {
+      "size": 2685010,
+      "sha256": "5d69ea8f50bab8b68c2038dbe6fab1fb71f24a2c1748d95c02943c0e29f6f8d2",
+      "git_sha": "253ff744976bbfd8b02a0cafd7095d6a76cb0345"
+    },
+    "biochemistry/card_2.js": {
+      "size": 2573246,
+      "sha256": "3a305e789ad26c3170b56822b53a8de4178298296e5e01082d56a80a7d9eb814",
+      "git_sha": "26d4195fc0e21fc44d7ba7c5bb0d1e8fb4c73dde"
+    },
+    "biochemistry/card_3.js": {
+      "size": 2441958,
+      "sha256": "4f1cc39b52bd07cb1ca98a76005bb8aa444002d6093b21a4b8bcbf49d14ca3cf",
+      "git_sha": "dca757cffc5df07d527523e418eed50db2c18363"
+    },
+    "biochemistry/card_4.js": {
+      "size": 2006728,
+      "sha256": "013f7550e10595b4269302e4bbd9016feff135d593d426a01982abdf568b7435",
+      "git_sha": "7e090fa8d8d65b1efee9933ec19cae0423484ee8"
+    },
+    "biochemistry/card_5.js": {
+      "size": 1962791,
+      "sha256": "f94a19f344c313d070eb3c182d6d369bd3df05146a7a9c913e5ab63d7ceed7c7",
+      "git_sha": "58aa2b9b7f2d9456b6bd096a2658612a64e464f2"
+    },
+    "biochemistry/card_6.js": {
+      "size": 1367600,
+      "sha256": "7f803398c67ac99385f48319a354b94f009f37032b5900a418f5131df5bad8e2",
+      "git_sha": "19f7e08fa86ba5a8aae7e9ba6149e0a7352d304b"
+    },
+    "biochemistry/card_practical.js": {
+      "size": 206895,
+      "sha256": "32f80970d51d447f1571908d9ad653711aeabe4e37542f2cdccf88e68a7a8db6",
+      "git_sha": "d832984daef6c5cd817af6086132131805260a1c"
+    },
+    "biochemistry/manifest.js": {
+      "size": 4866,
+      "sha256": "b264aef1965bbad608010be8cf4d11f1edcddcc9f8d5592c837b9fff52f68afa",
+      "git_sha": "cfcd2aa538d429f9af1af5f74d7c68460aa80f24"
+    },
+    "biochemistry/soe_sets.js": {
+      "size": 3465600,
+      "sha256": "2446046acfb2a18536cec76e4822b87f2c4a09aed353b90e7bcf476438f9c0ae",
+      "git_sha": "6b036937af312e3bb232ccd581d10a988dbc2fb0"
+    },
+    "physiology/card_1.js": {
+      "size": 924094,
+      "sha256": "a3a713208ca433b268dc8bd9b4d7f15473aa106b82a92c3b9d0e7dffc637608d",
+      "git_sha": "16eefd16941c370d82ad0ea86a39f4afff8080a8"
+    },
+    "physiology/card_2.js": {
+      "size": 706368,
+      "sha256": "b2ba537020827af78e9a9d76eef17ac8848f6001596e938bfa370999aa7b65e6",
+      "git_sha": "e740aec26df8b4b3532f01a64356ef8f0d61ee80"
+    },
+    "physiology/card_3.js": {
+      "size": 511799,
+      "sha256": "b01b3527081448a70db3faeee877bfefd000761225ba74d61a18606a173fb1c7",
+      "git_sha": "04c03eb5df19562326afba731e440aed1eb81051"
+    },
+    "physiology/card_4.js": {
+      "size": 688977,
+      "sha256": "f1f0c4bbe3e905d4fa949f722ccb6b49296fc9580bbee8db87a210f1d4e80748",
+      "git_sha": "7177b919d4fe0d3dffebffdafac29467530972b3"
+    },
+    "physiology/card_5.js": {
+      "size": 623635,
+      "sha256": "3f28031aa66a072aba2bf435f7a907de78d674b0222a5cc38548d807602fa402",
+      "git_sha": "c06e23d30248c6634b4670458f025bcce5d036f8"
+    },
+    "physiology/card_6.js": {
+      "size": 292922,
+      "sha256": "dd82713aa4ad15d9662c038552d70c43e85d2b2b1c798315e854b6599e1a3487",
+      "git_sha": "c83927016949b1df901263a5c8557787c9ad0a7b"
+    },
+    "physiology/card_7.js": {
+      "size": 855767,
+      "sha256": "b138146ef39bf47887804efaf576b083f71f5bb9199fe26823596cc8821836b8",
+      "git_sha": "0980bbe14a818a66a9f6d862662cfd494b3483d1"
+    },
+    "physiology/card_practical.js": {
+      "size": 61386,
+      "sha256": "8527a70c943647cf4c13c49f4cd8885201981322d41c3cb5090d8b5eee0f660b",
+      "git_sha": "8fff8f7a2b8a6a45cc99528bdc134b1b9bf1e8df"
+    },
+    "physiology/manifest.js": {
+      "size": 13065,
+      "sha256": "a0bd7ca09c7165e347211007a08c918f9d4b0183ff90fce7abb1406ecb578718",
+      "git_sha": "92f9e0e52c40829479c24648bd148c5e01fcf046"
+    },
+    "physiology/soe_sets.js": {
+      "size": 1177190,
+      "sha256": "9e760a5dbc3a9029042b401c34fac0f820b16d4f12157d51e54b1c1cbe535fa3",
+      "git_sha": "38b11d0aab098c0540fb149c047a48703b2d826e"
+    }
+  }
+}

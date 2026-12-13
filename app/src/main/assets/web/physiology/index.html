@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="sapphire">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>K-82 Physiology Viva Hub — Prof Viva &amp; SOE Hub</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="bg-anim-layer" aria-hidden="true"></div>
+<header class="gtk-headerbar">
+  <button class="btn mobile-sidebar-btn" id="btnSidebarToggle">Cards</button>
+  <div class="brand brand-pill">
+    <span class="k82-pill">K-82</span>
+    <span class="brand-name">Physiology Viva Hub</span>
+  </div>
+  <div class="search-wrap">
+    <input type="text" id="searchInput" class="search-input" placeholder="Search RMP, ECG, GFR, spirometry, O2-Hb, thyroid, reflex, visual pathway..." />
+    <button type="button" class="search-clear hidden" id="btnSearchClear" aria-label="Clear search" title="Clear search">×</button>
+    <span class="kbd-hint">/</span>
+  </div>
+  <div class="hdr-actions">
+    <button class="btn btn-icon btn-digest-hdr" id="btnDigest" title="Study Digest: Notes, Highlights &amp; Bookmarks (D)" aria-label="Study Digest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg><span class="digest-dot hidden" id="digestBadge">0</span></button>
+    <button class="btn btn-icon btn-pen-hdr" id="btnPenToggle" title="Highlighter Pen Mode (H)" aria-label="Highlighter Pen Mode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+    <button class="btn btn-icon" id="btnSettings" title="Settings: Themes, Fonts, Animations &amp; Backup" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--bg-elevated)"/><circle cx="15" cy="12" r="2" fill="var(--bg-elevated)"/><circle cx="10" cy="18" r="2" fill="var(--bg-elevated)"/></svg></button>
+    <button class="btn btn-icon" id="btnAbout" title="About this Hub &amp; How It Works" aria-label="About"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
+    <button class="btn btn-icon btn-primary btn-print-hdr" id="btnPrint" title="Print View" aria-label="Print"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+  </div>
+</header>
+
+<div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-mobile-hdr">
+      <div class="brand"><span class="brand-dot"></span><span>Syllabus Cards</span></div>
+      <button class="btn" id="btnSidebarClose" aria-label="Close sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="progress-box">
+      <div class="progress-hdr">
+        <span>Physiology Mastery</span>
+        <span id="progText">0 / 0 (0%)</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+      <div class="progress-sub">
+        <span id="revText">0 revision</span>
+        <span id="bmText">0 bookmarked</span>
+      </div>
+    </div>
+    <div class="nav-title">Syllabus Cards</div>
+    <div id="moduleTree"></div>
+  </aside>
+
+  <main class="main">
+    <div class="mode-tabs-bar">
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-view="bank">Question Bank</button>
+        <button class="mode-tab" data-view="mock">Mock SOE Card (50m)</button>
+        <button class="mode-tab" data-view="flash">Flashcards</button>
+      </div>
+    </div>
+    <!-- VIEW 1: QUESTION BANK -->
+    <section id="view-bank">
+      <div class="filter-bar" id="filterBar">
+        <div class="mobile-filter-bar">
+          <button class="btn" id="btnMobileFilterToggle">Filters <span class="count-pill hidden" id="activeFilterBadge">0</span></button>
+          <button class="btn" id="btnResetFiltersMobile">Reset</button>
+        </div>
+        <div class="mobile-filter-body">
+        <div class="filter-row">
+          <div class="paper-toggle" id="paperToggleRow">
+            <button class="paper-btn active" data-paper="ALL">All Papers</button>
+            <button class="paper-btn" data-paper="Paper I">Paper I (Cards 1–3, Card 4 GIT)</button>
+            <button class="paper-btn" data-paper="Paper II">Paper II (Card 4 Renal, Cards 5–7)</button>
+          </div>
+          <div class="filter-row" id="tagFilterRow" style="gap:6px;"></div>
+        </div>
+        <div class="filter-row">
+          <div class="ms-wrap" id="msExaminer">
+            <button type="button" class="select-ctrl ms-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ms-label">All Examiners</span>
+              <span class="ms-caret">▾</span>
+            </button>
+            <div class="ms-popover hidden" role="listbox" aria-multiselectable="true">
+              <div class="ms-pop-hdr">
+                <div class="ms-mode-seg" role="group" aria-label="Examiner match logic">
+                  <button type="button" class="ms-mode-btn active" data-mode="OR">Any (OR)</button>
+                  <button type="button" class="ms-mode-btn" data-mode="AND">All (AND)</button>
+                </div>
+                <button type="button" class="ms-clear-btn">Clear</button>
+              </div>
+              <div class="ms-pop-list"></div>
+            </div>
+          </div>
+          <div class="ms-wrap" id="msSource">
+            <button type="button" class="select-ctrl ms-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ms-label">All Sources</span>
+              <span class="ms-caret">▾</span>
+            </button>
+            <div class="ms-popover hidden" role="listbox" aria-multiselectable="true">
+              <div class="ms-pop-hdr">
+                <div class="ms-mode-seg" role="group" aria-label="Source match logic">
+                  <button type="button" class="ms-mode-btn active" data-mode="OR">Any (OR)</button>
+                  <button type="button" class="ms-mode-btn" data-mode="AND">All (AND)</button>
+                </div>
+                <button type="button" class="ms-clear-btn">Clear</button>
+              </div>
+              <div class="ms-pop-list"></div>
+            </div>
+          </div>
+          <select class="select-ctrl" id="selYield">
+            <option value="0">All Frequencies</option>
+            <option value="2">Repeated (×2+)</option>
+            <option value="4">Super High-Yield (×4+)</option>
+          </select>
+          <select class="select-ctrl" id="selStatus">
+            <option value="ALL">Status: All</option>
+            <option value="unseen">Unseen</option>
+            <option value="revision">Needs Revision</option>
+            <option value="mastered">Mastered</option>
+            <option value="bookmarked">Bookmarked</option>
+            <option value="highlighted">Has Highlights</option>
+            <option value="answered">Has Viva Answer</option>
+          </select>
+          <select class="select-ctrl" id="selSort">
+            <option value="yield">Sort: High-Yield</option>
+            <option value="syllabus">Sort: Syllabus Order</option>
+            <option value="sources">Sort: Most Sources</option>
+            <option value="repeat">Sort: Repeat Count</option>
+          </select>
+          <button class="btn" id="btnResetFilters">Reset</button>
+        </div>
+        </div>
+        <div class="active-filter-pills hidden" id="activeFilterPills"></div>
+      </div>
+
+      <div class="results-bar">
+        <span id="resultsCount">Loading Card 1...</span>
+        <div class="results-right">
+          <span id="activeScopeNote"></span>
+          <button type="button" class="btn btn-compact" id="btnToggleAllAnswers">Expand All Answers</button>
+        </div>
+      </div>
+
+      <div class="q-list" id="qList"></div>
+      <div class="load-more-wrap" style="text-align:center; margin-top:16px;">
+        <button class="btn btn-primary hidden" id="btnLoadMore">Load More Questions</button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MOCK SOE CARD SIMULATOR -->
+    <section id="view-mock" class="hidden">
+      <div class="panel-card">
+        <div class="sim-controls">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <button class="btn btn-primary" id="btnGenMockP1">Random Paper I SOE (50m)</button>
+            <button class="btn btn-primary" id="btnGenMockP2">Random Paper II SOE (50m)</button>
+            <select class="select-ctrl" id="selRealSet"><option value="">Loading Pre-Curated Sets...</option></select>
+            <button class="btn" id="btnLoadRealSet">Load Curated Set</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="timer-box" id="mockTimer">15:00</span>
+            <button class="btn" id="btnTimerToggle">Start</button>
+            <button class="btn" id="btnTimerReset">Reset</button>
+          </div>
+        </div>
+        <p style="margin:10px 0 0; font-size:12.5px; color:var(--text-muted);" id="mockSubtitle">
+          Simulates the First Professional MBBS Physiology Structured Oral Examination (SOE): 10 Questions, 50 Marks, 15 Minutes.
+        </p>
+      </div>
+      <div id="mockCardBody"></div>
+    </section>
+
+    <!-- VIEW 3: FLASHCARD RECALL -->
+    <section id="view-flash" class="hidden">
+      <div class="flash-wrap">
+        <div class="flash-toolbar panel-card">
+          <div class="flash-queue-pills" id="flashQueuePills"></div>
+          <div class="flash-toolbar-actions">
+            <button type="button" class="btn btn-compact" id="btnFlashShuffle" title="Shuffle flashcard order">Shuffle: Off</button>
+            <button type="button" class="btn btn-compact" id="btnFlashRestart" title="Restart current flashcard session">Restart</button>
+          </div>
+        </div>
+        <div class="results-bar">
+          <span id="flashCounter">Card 0 of 0</span>
+          <span style="font-size:12px;">Shortcuts: <b>Space</b> Reveal · <b>J / K</b> Next / Prev · <b>1–4</b> Again / Hard / Good / Easy</span>
+        </div>
+        <div class="flash-box" id="flashBox"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop hidden" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="modal-dialog">
+    <div class="modal-hdr">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span id="aboutTitle">About Physiology Viva Hub</span>
+      </div>
+      <button class="btn" id="btnAboutClose" title="Close (Esc)">Close</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;">
+        <strong>Physiology Viva Hub</strong> is an interactive study &amp; exam-simulation companion built for the First Professional MBBS Physiology Viva &amp; Structured Oral Examination (SOE). It unifies the complete <strong>910-question Viva Hive solved bank</strong> (DMC lecture slides &amp; Guyton and Hall 15th ed.) with <strong>28 DMC Physiology lecture slide decks</strong> (27 PDFs / 2,789 pages + 1 PPTX), mapped to the official DMC Physiology item-card taxonomy.
+      </p>
+
+      <div class="about-grid" id="aboutStats"></div>
+
+      <div class="about-sec">
+        <h3>1. Official DMC Taxonomy &amp; BMDC Paper Split</h3>
+        <ul>
+          <li><strong>Paper I:</strong> Card 1 (Cellular Physiology &amp; Blood, Items 1–10), Card 2 (Cardiovascular, Items 1–6), Card 3 (Respiratory, Items 1–5), and <strong>Card 4 GIT (Items 1–2)</strong>.</li>
+          <li><strong>Paper II:</strong> <strong>Card 4 Renal (Items 3–7)</strong>, Card 5 (Endocrine, Items 1–6), Card 6 (Reproduction, Items 1–3), and Card 7 (Neurophysiology &amp; Special Senses, Items 1–10).</li>
+          <li><strong>Both Papers:</strong> Card 8 (Physiology Practical, Items 1–24).</li>
+          <li>Switching the <strong>Paper I / Paper II</strong> toggle automatically filters both the question list and Card 4's sidebar items (Items 1–2 vs 3–7).</li>
+        </ul>
+      </div>
+
+      <div class="about-sec">
+        <h3>2. The Three Study Modes</h3>
+        <ul>
+          <li><strong>Question Bank:</strong> Browse by sidebar Card &amp; Item tree, search full text (questions, answers, cross-questions, slide titles, and your personal notes), and stack filters by Paper, Category Tag Chips, Examiner/Teacher, Source, Repeat Yield (<code>×2+</code>, <code>×4+</code>), Mastery Status, and Sort order (<em>High-Yield</em>, <em>Syllabus Order</em>, <em>Most Sources</em>, <em>Repeat Count</em>). Click <strong>Answer &amp; Details</strong> on any card to open structured answers, comparison tables, equations, theme-aware inline SVG diagrams / Draw &amp; Label guides, collapsible Cross-Questions &amp; Answers, merged slide phrasings, and your personal note box.</li>
+          <li><strong>Mock SOE Card (50m):</strong> Practice with <strong>40 pre-curated high-yield sets</strong> (20 Paper I + 20 Paper II, 10 questions × 5 marks = 50 marks) or generate a fresh <strong>Randomized Paper I / Paper II SOE</strong> balanced across all cards. Includes cognitive domain tags (<code>R/U/A/E</code>), a <strong>15:00 countdown timer</strong>, and click-to-reveal viva answers &amp; cross-questions.</li>
+          <li><strong>Flashcards:</strong> Runs active recall directly over whatever questions match your current Question Bank filters &amp; sidebar scope. Reveal full rich answers, diagrams, cross-questions, and personal notes, then grade each card as <em>Again</em>, <em>Revision</em>, or <em>Mastered</em>.</li>
+        </ul>
+      </div>
+
+      <div class="about-sec">
+        <h3>3. Badges, Tags &amp; Diagrams</h3>
+        <ul>
+          <li><span class="badge b-yield">×N</span> Total repeat frequency across cards, batches, examiners, and merged slide decks.</li>
+          <li><span class="badge tag-slide">Slide</span> Backed by or extracted from official DMC lecture slides (with canonical teacher attribution when identified).</li>
+          <li><span class="badge tag-figure">Figure/Diagram</span> Includes either a crisp theme-aware inline <code>&lt;svg&gt;</code> physiological graph/pathway (e.g., Action Potentials, ECG, Wiggers Cardiac Cycle, Spirometry, O<sub>2</sub>–Hb Curve, Countercurrent Multiplier, Menstrual Cycle, Reflex Arc, Visual &amp; Auditory Pathways) or a structured <em>How to Draw &amp; Label</em> guide.</li>
+          <li><span class="badge tag-examiner">Examiner</span> Internal/external examiner attribution (<code>Shamima Ma'am</code>, <code>Shahanara Ma'am</code>, <code>Tahmina Ma'am</code>, <code>Mahbuba Ma'am</code>, <code>Sayeda Tasnim Kamal Ma'am</code>, <code>Tamanna Ma'am</code>, <code>Suma Ma'am</code>, <code>Nahid Ma'am</code>, <code>Shahana Ma'am</code>, <code>Prev Ext</code>).</li>
+        </ul>
+      </div>
+
+      <div class="about-sec">
+        <h3>4. Keyboard Shortcuts</h3>
+        <div class="kbd-list">
+          <span><kbd class="kbd-chip">/</kbd> Focus search</span>
+          <span><kbd class="kbd-chip">H</kbd> Pen mode</span>
+          <span><kbd class="kbd-chip">Space</kbd> Reveal flashcard</span>
+          <span><kbd class="kbd-chip">J</kbd> / <kbd class="kbd-chip">→</kbd> Next card</span>
+          <span><kbd class="kbd-chip">K</kbd> / <kbd class="kbd-chip">←</kbd> Prev card</span>
+          <span><kbd class="kbd-chip">1</kbd> Again</span>
+          <span><kbd class="kbd-chip">2</kbd> Revision</span>
+          <span><kbd class="kbd-chip">3</kbd> Mastered</span>
+          <span><kbd class="kbd-chip">Esc</kbd> Close modal / Pen</span>
+        </div>
+      </div>
+
+      <div class="about-sec">
+        <h3>5. Highlighting, Settings &amp; Backup</h3>
+        <ul>
+          <li><strong>Text Highlighting (Pen Mode &amp; Stylus):</strong> Tap <strong>Highlight</strong> to enter Pen Mode without triggering Android's copy popup. Choose <em>Phrase</em> (drag finger or stylus across words) or <em>Line</em> (1-tap any bullet, sentence, or table cell), pick from 4 colors or Eraser, and use Stylus-Only mode (auto-enabled on Xiaomi Smart Pen &amp; Android styluses so finger touch keeps scrolling). On desktop, drag-selecting text also works anytime.</li>
+          <li><strong>Personalization:</strong> Open <strong>Settings</strong> to switch among 6 dark ocean accent themes (recoloring both UI and ocean animations), adjust Website UI &amp; Answer font sizes, or toggle background and UI motion animations.</li>
+          <li><strong>Backup &amp; Print:</strong> Export/Import JSON backups (including progress, notes, highlights, and settings) and Print are available inside <strong>Settings</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="about-sec creator-card">
+        <h3>6. Creator &amp; Credits</h3>
+        <div class="creator-role">Built &amp; curated by <strong>Ilham Daiee Muntahi</strong></div>
+        <div class="creator-meta">Roll 16 · Batch K-82 · Dhaka Medical College</div>
+        <p class="creator-dedication">
+          Dedicated to my DMC K-82 batchmates and all First Professional MBBS students preparing for the Physiology Prof Viva &amp; SOE — best of luck at the board!
+        </p>
+        <div class="creator-links">
+          <a class="creator-link" href="mailto:ilhamdaiee846@gmail.com">Email: ilhamdaiee846@gmail.com</a>
+          <a class="creator-link" href="https://www.facebook.com/share/1E3mBwbQmK/" target="_blank" rel="noopener noreferrer">Facebook</a>
+        </div>
+        <div class="creator-ack">
+          <strong>Acknowledgments:</strong> Grateful to the <strong>Physiology Viva Hive</strong> team (Ahad &amp; Noman), the faculty of the <strong>Department of Physiology, Dhaka Medical College</strong> (Shamima Ma'am, Shahanara Ma'am, Tahmina Ma'am, Mahbuba Ma'am, Sayeda Tasnim Kamal Ma'am, Tamanna Ma'am, Suma Ma'am, Nahid Ma'am, and Shahana Ma'am), and all seniors &amp; classmates who shared lecture slides and viva recalls.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-dialog settings-dialog">
+    <div class="modal-hdr">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span id="settingsTitle">Settings &amp; Backup</span>
+      </div>
+      <button class="btn" id="btnSettingsClose" title="Close (Esc)">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-sec">
+        <h3>Accent Theme &amp; Ocean Palette</h3>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+
+      <div class="settings-sec">
+        <h3>Font Size</h3>
+        <div class="slider-group">
+          <div class="slider-row">
+            <div class="slider-hdr">
+              <label for="rangeUiScale">Website UI Scale</label>
+              <span class="slider-val" id="uiScaleVal">100%</span>
+            </div>
+            <input type="range" class="range-ctrl" id="rangeUiScale" min="85" max="125" step="5" value="100" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-hdr">
+              <label for="rangeAnsFont">Answer Font Size</label>
+              <span class="slider-val" id="ansFontVal">14px</span>
+            </div>
+            <input type="range" class="range-ctrl" id="rangeAnsFont" min="12" max="22" step="1" value="14" />
+            <div class="slider-preview">Live answer preview: <strong>Frank–Starling Law</strong> states stroke volume increases with ventricular end-diastolic volume (preload).</div>
+          </div>
+          <div>
+            <button class="btn" id="btnResetFonts">Reset Font Sizes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-sec">
+        <h3>Animations &amp; Motion</h3>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span class="toggle-info">
+              <span class="toggle-title">Background Ocean Animation</span>
+              <span class="toggle-desc">Turn off to pause &amp; hide the p5.js ocean canvas (saves battery/CPU)</span>
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="chkBgAnim" checked />
+              <span class="toggle-slider"></span>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-info">
+              <span class="toggle-title">UI Transitions &amp; Motion</span>
+              <span class="toggle-desc">Smooth animations when switching tabs, topics, drawers, and modals</span>
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="chkUiMotion" checked />
+              <span class="toggle-slider"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-sec">
+        <h3>Data, Backup &amp; Print</h3>
+        <div class="settings-actions">
+          <button class="btn btn-primary" id="btnExport" title="Export Notes, Highlights, Progress &amp; Settings JSON">Export JSON</button>
+          <button class="btn" id="btnImport" title="Import JSON Backup">Import JSON</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" />
+          <button class="btn" id="btnPrintSettings">Print View</button>
+          <button class="btn btn-danger" id="btnClearHighlights">Clear All Highlights</button>
+        </div>
+        <div class="m3-sync-card">
+          <div>
+            <div style="font-weight:600;font-size:13px;">Question Bank Data Sync</div>
+            <div class="settings-hint">Pull latest questions from GitHub or configure auto-updates</div>
+          </div>
+          <button type="button" class="btn" onclick="window.__K82_OPEN_SYNC__ && window.__K82_OPEN_SYNC__()">Manage Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="digestModal" role="dialog" aria-modal="true" aria-labelledby="digestTitle">
+  <div class="modal-dialog digest-dialog">
+    <div class="modal-hdr">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span id="digestTitle">Study Digest — Notes, Highlights &amp; Bookmarks</span>
+      </div>
+      <button class="btn" id="btnDigestClose" title="Close (Esc)">Close</button>
+    </div>
+    <div class="modal-body digest-body">
+      <div class="digest-controls">
+        <div class="digest-tabs" id="digestTabs">
+          <button type="button" class="tag-chip active" data-dtype="all">All</button>
+          <button type="button" class="tag-chip" data-dtype="notes">Notes</button>
+          <button type="button" class="tag-chip" data-dtype="highlights">Highlights</button>
+          <button type="button" class="tag-chip" data-dtype="bookmarks">Bookmarks</button>
+        </div>
+        <div class="digest-colors" id="digestColors" aria-label="Filter by highlight color">
+          <button type="button" class="digest-color-btn active" data-dcolor="all" title="All colors">All</button>
+          <button type="button" class="hl-swatch digest-color-swatch" data-dcolor="yellow" data-color="yellow" title="Yellow highlights"></button>
+          <button type="button" class="hl-swatch digest-color-swatch" data-dcolor="green" data-color="green" title="Green highlights"></button>
+          <button type="button" class="hl-swatch digest-color-swatch" data-dcolor="pink" data-color="pink" title="Pink highlights"></button>
+          <button type="button" class="hl-swatch digest-color-swatch" data-dcolor="blue" data-color="blue" title="Blue highlights"></button>
+        </div>
+        <div class="digest-search-row">
+          <input type="text" id="digestSearch" class="search-input digest-search" placeholder="Filter saved notes, highlights, questions..." />
+          <label class="digest-ans-toggle">
+            <input type="checkbox" id="chkDigestIncludeAns" />
+            <span>Include Viva Answers in Print / Export</span>
+          </label>
+          <div class="digest-export-btns">
+            <button type="button" class="btn btn-primary btn-compact" id="btnDigestPrint">Print Cheat Sheet</button>
+            <button type="button" class="btn btn-compact" id="btnDigestExportMd">Export Markdown</button>
+          </div>
+        </div>
+      </div>
+      <div class="digest-status" id="digestStatus"></div>
+      <div class="digest-list" id="digestList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="digestPrintArea" class="digest-print-area" aria-hidden="true"></div>
+
+<div class="hl-toolbar hidden" id="hlToolbar" role="toolbar" aria-label="Text Highlighter">
+  <span class="hl-toolbar-label">Highlight</span>
+  <button class="hl-swatch" data-color="yellow" title="Yellow" aria-label="Highlight yellow"></button>
+  <button class="hl-swatch" data-color="green" title="Green" aria-label="Highlight green"></button>
+  <button class="hl-swatch" data-color="pink" title="Pink" aria-label="Highlight pink"></button>
+  <button class="hl-swatch" data-color="blue" title="Blue" aria-label="Highlight blue"></button>
+  <button class="hl-remove hidden" id="btnHlRemove" title="Remove highlight">Remove</button>
+</div>
+
+<div class="pen-bar hidden" id="penBar" role="toolbar" aria-label="Highlighter Pen Mode">
+  <div class="pen-mode-grp" role="group" aria-label="Highlight Mode">
+    <button type="button" class="pen-seg active" data-penmode="phrase" title="Drag across words to highlight">Phrase</button>
+    <button type="button" class="pen-seg" data-penmode="line" title="Tap any bullet, sentence, or cell">Line</button>
+  </div>
+  <div class="pen-colors">
+    <button type="button" class="hl-swatch active" data-pencolor="yellow" title="Yellow" aria-label="Yellow pen"></button>
+    <button type="button" class="hl-swatch" data-pencolor="green" title="Green" aria-label="Green pen"></button>
+    <button type="button" class="hl-swatch" data-pencolor="pink" title="Pink" aria-label="Pink pen"></button>
+    <button type="button" class="hl-swatch" data-pencolor="blue" title="Blue" aria-label="Blue pen"></button>
+    <button type="button" class="pen-eraser" data-pencolor="eraser" title="Eraser: tap or drag highlights to remove" aria-label="Eraser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+  </div>
+  <button type="button" class="pen-stylus-btn" id="btnPenStylus" title="Stylus-Only: stylus highlights while finger scrolls normally" aria-label="Stylus-Only Mode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg><span class="pen-stylus-lbl">Stylus</span></button>
+  <div class="pen-history-grp" role="group" aria-label="Highlighter History">
+    <button type="button" class="pen-hist-btn" id="btnPenUndo" title="Undo highlight (Ctrl+Z)" aria-label="Undo highlight" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+    <button type="button" class="pen-hist-btn" id="btnPenRedo" title="Redo highlight (Ctrl+Y)" aria-label="Redo highlight" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg></button>
+  </div>
+  <button type="button" class="pen-done-btn" id="btnPenDone" title="Exit Pen Mode (Esc)">Done</button>
+</div>
+
+<button type="button" class="pen-fab" id="btnPenFab" aria-label="Toggle Highlighter Pen Mode" title="Highlighter Pen Mode (H)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+<button type="button" class="back-to-top hidden" id="btnBackToTop" aria-label="Back to top" title="Back to top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+
+<nav class="mobile-bottom-nav" aria-label="Study Modes">
+  <button class="mobile-nav-btn active" data-view="bank"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Bank</span></button>
+  <button class="mobile-nav-btn" data-view="mock"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/></svg><span>Mock SOE</span></button>
+  <button class="mobile-nav-btn" data-view="flash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg><span>Flashcards</span></button>
+</nav>
+
+<script src="/data/physiology/manifest.js"></script>
+<script src="/web/shared/android-bridge.js"></script>
+<script src="/web/shared/hl-undo.js"></script>
+<script src="app.js"></script>
+<script src="/web/vendor/p5.min.js"></script>
+<script src="bg-anim.js"></script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+/* K-82 Viva Hub — Shared Material 3 Theme Overlay & Native Android Adjustments */
+
+:root {
+  --m3-primary: #38bdf8;
+  --m3-on-primary: #003549;
+  --m3-primary-container: #004d67;
+  --m3-on-primary-container: #c3e8ff;
+  --m3-secondary-container: #2b4557;
+  --m3-on-secondary-container: #cfe6f8;
+  --m3-surface: #0e1419;
+  --m3-surface-dim: #0a1014;
+  --m3-surface-container-lowest: #090e12;
+  --m3-surface-container-low: #161c21;
+  --m3-surface-container: #1a2026;
+  --m3-surface-container-high: #242b31;
+  --m3-surface-container-highest: #2f363c;
+  --m3-on-surface: #dee3e9;
+  --m3-on-surface-variant: #c0c7ce;
+  --m3-outline: #8a9299;
+  --m3-outline-variant: #40484e;
+  --m3-error: #ffb4ab;
+}
+
+html.android-app {
+  --hdr-h: 0px !important;
+}
+
+html.android-app .header,
+html.android-app .mobile-bottom-nav {
+  display: none !important;
+}
+
+html.android-app .app-shell {
+  min-height: 100vh;
+}
+
+html.android-app .main {
+  padding-top: 10px !important;
+  padding-bottom: 84px !important;
+}
+
+html.android-app .sidebar {
+  top: 0 !important;
+  height: 100vh !important;
+  z-index: 450 !important;
+}
+
+html.android-app .pen-fab {
+  bottom: 18px !important;
+  right: 16px !important;
+}
+
+html.android-app .back-to-top {
+  bottom: 76px !important;
+  right: 20px !important;
+}
+
+html.android-app .pen-bar {
+  bottom: 14px !important;
+  max-width: calc(100vw - 24px) !important;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Material You / Material 3 Active Surface Mapping */
+html[data-accent="material-you"] {
+  --bg-canvas: var(--m3-surface);
+  --bg-surface: var(--m3-surface-container-low);
+  --bg-card: var(--m3-surface-container);
+  --bg-elevated: var(--m3-surface-container-high);
+  --bg-hover: var(--m3-surface-container-highest);
+  --border: var(--m3-outline-variant);
+  --border-subtle: color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+  --accent: var(--m3-primary);
+  --accent-strong: var(--m3-primary);
+  --accent-tint: var(--m3-primary-container);
+  --text-primary: var(--m3-on-surface);
+  --text-secondary: var(--m3-on-surface-variant);
+  --text-muted: var(--m3-outline);
+  --glass-sidebar: var(--m3-surface-container-low);
+  --glass-header: var(--m3-surface-container);
+  --glass-card: var(--m3-surface-container);
+  --glass-filter: var(--m3-surface-container-low);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* Light-mode readability adjustments when Material You Light is active */
+html.m3-light[data-accent="material-you"] {
+  --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --pill-slide-bg: rgba(25, 103, 210, 0.12); --pill-slide-fg: #174ea6;
+  --pill-gross-bg: rgba(25, 103, 210, 0.12); --pill-gross-fg: #174ea6;
+  --pill-clin-bg: rgba(197, 34, 31, 0.12); --pill-clin-fg: #a50e0e;
+  --pill-path-bg: rgba(118, 39, 187, 0.12); --pill-path-fg: #681da8;
+  --pill-emb-bg: rgba(118, 39, 187, 0.12); --pill-emb-fg: #681da8;
+  --pill-form-bg: rgba(0, 123, 131, 0.12); --pill-form-fg: #005d63;
+  --pill-cell-bg: rgba(0, 123, 131, 0.12); --pill-cell-fg: #005d63;
+  --pill-prac-bg: rgba(176, 96, 0, 0.12); --pill-prac-fg: #8f4700;
+  --pill-thr-bg: rgba(184, 6, 114, 0.12); --pill-thr-fg: #8f0056;
+  --pill-exam-bg: rgba(19, 115, 51, 0.12); --pill-exam-fg: #0d652d;
+  --pill-hist-bg: rgba(19, 115, 51, 0.12); --pill-hist-fg: #0d652d;
+  --pill-gen-bg: rgba(19, 115, 51, 0.12); --pill-gen-fg: #0d652d;
+  --pill-fig-bg: rgba(176, 96, 0, 0.14); --pill-fig-fg: #844100;
+  --yield-bg: rgba(234, 134, 0, 0.15); --yield-fg: #8a4b00;
+  --ok-bg: rgba(19, 115, 51, 0.14); --ok-fg: #0d652d;
+  --warn-bg: rgba(176, 96, 0, 0.14); --warn-fg: #8a4b00;
+}
+
+html.m3-light[data-accent="material-you"] .hl-mark[data-hl-color="yellow"] {
+  background: rgba(253, 214, 99, 0.58);
+  color: inherit;
+}
+html.m3-light[data-accent="material-you"] .hl-mark[data-hl-color="green"] {
+  background: rgba(129, 201, 149, 0.52);
+  color: inherit;
+}
+html.m3-light[data-accent="material-you"] .hl-mark[data-hl-color="pink"] {
+  background: rgba(244, 143, 177, 0.50);
+  color: inherit;
+}
+html.m3-light[data-accent="material-you"] .hl-mark[data-hl-color="blue"] {
+  background: rgba(138, 180, 248, 0.50);
+  color: inherit;
+}
+
+html.m3-light[data-accent="material-you"] .card,
+html.m3-light[data-accent="material-you"] .filter-bar,
+html.m3-light[data-accent="material-you"] .modal-card,
+html.m3-light[data-accent="material-you"] .flash-card {
+  border-color: var(--m3-outline-variant);
+}
+
+/* Material 3 Expressive Shape & Touch Targets */
+html.android-app .card,
+html.android-app .flash-card,
+html.android-app .modal-card,
+html.android-app .mock-card {
+  border-radius: 16px;
+}
+
+html.android-app .btn,
+html.android-app .tag-chip,
+html.android-app .pill,
+html.android-app .pen-seg,
+html.android-app .pen-done-btn {
+  border-radius: 999px;
+}
+
+/* Highlighter Undo/Redo Controls in Pen Bar */
+.pen-history-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+
+.pen-hist-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+}
+
+.pen-hist-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.pen-hist-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.pen-hist-btn:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+.pen-hist-btn .ico {
+  width: 16px;
+  height: 16px;
+}
+
+/* Floating Highlighter Undo Snackbar Toast (non-pen quick highlight/erase) */
+.hl-undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 420;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 14px;
+  background: var(--m3-surface-container-highest, #2f363c);
+  color: var(--m3-on-surface, #ececec);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  max-width: calc(100vw - 32px);
+}
+
+.hl-undo-toast.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.hl-undo-toast-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent, #38bdf8);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.hl-undo-toast-btn:active {
+  background: var(--accent-tint);
+}
+
+/* Data Boot Overlay (for modular Anatomy loading) */
+.k82-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bg-canvas, #0e1419);
+  color: var(--text-primary, #ececec);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.k82-boot-overlay.hidden {
+  display: none;
+}
+
+.k82-boot-spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid var(--border, rgba(255, 255, 255, 0.15));
+  border-top-color: var(--accent, #38bdf8);
+  animation: k82-spin 0.8s linear infinite;
+}
+
+@keyframes k82-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Native Data Sync card inside Settings modal */
+.m3-sync-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}

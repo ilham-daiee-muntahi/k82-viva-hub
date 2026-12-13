@@ -1,16 +1,31 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
-val repoDataDir = rootProject.file("data")
-val generatedRepoAssetsDir = layout.buildDirectory.dir("generated/repoAssets")
+abstract class CopyRepoDataTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
 
-val syncRepoDataToAssets by tasks.registering(Sync::class) {
-    from(repoDataDir) {
-        into("data")
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copyData() {
+        val outData = outputDir.get().asFile.resolve("data")
+        outData.deleteRecursively()
+        outData.mkdirs()
+        sourceDir.get().asFile.copyRecursively(outData, overwrite = true)
     }
-    into(generatedRepoAssetsDir)
 }
 
 android {
@@ -23,12 +38,6 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-    }
-
-    sourceSets {
-        getByName("main") {
-            assets.srcDir(syncRepoDataToAssets)
-        }
     }
 
     signingConfigs {
@@ -63,6 +72,20 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val taskProvider = tasks.register<CopyRepoDataTask>(
+            "copyRepoDataTo${variant.name.replaceFirstChar { it.uppercase() }}Assets"
+        ) {
+            sourceDir.set(rootProject.layout.projectDirectory.dir("data"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            taskProvider,
+            CopyRepoDataTask::outputDir
+        )
     }
 }
 

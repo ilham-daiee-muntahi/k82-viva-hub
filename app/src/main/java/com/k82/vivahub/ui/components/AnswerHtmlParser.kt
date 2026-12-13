@@ -60,7 +60,7 @@ object AnswerHtmlParser {
     private fun parsePlainPoints(points: List<String>): List<AnswerBlock> {
         val items = mutableListOf<RichText>()
         for (raw in points) {
-            val trimmed = raw.trim()
+            val trimmed = TextSanitizer.sanitizePlainText(raw).trim()
             if (trimmed.isEmpty()) continue
             val colonIdx = trimmed.indexOf(':')
             val spans = if (colonIdx in 1..48) {
@@ -277,33 +277,6 @@ object AnswerHtmlParser {
 
     private fun stripTagsAndDecode(input: String): String {
         val noTags = input.replace(Regex("<[^>]+>"), "")
-        return decodeHtmlEntities(noTags).replace(Regex("[ \\t\\r\\n]+"), " ")
-    }
-
-    private fun decodeHtmlEntities(s: String): String {
-        if (!s.contains('&')) return s
-        return s
-            .replace("&nbsp;", " ")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&apos;", "'")
-            .replace("&ndash;", "–")
-            .replace("&mdash;", "—")
-            .replace("&times;", "×")
-            .replace("&rarr;", "→")
-            .replace("&larr;", "←")
-            .replace("&harr;", "↔")
-            .replace("&ge;", "≥")
-            .replace("&le;", "≤")
-            .replace("&plusmn;", "±")
-            .replace("&deg;", "°")
-            .replace("&alpha;", "α")
-            .replace("&beta;", "β")
-            .replace("&gamma;", "γ")
-            .replace("&delta;", "δ")
-            .replace("&mu;", "μ")
+        return TextSanitizer.sanitizePlainText(noTags).replace(Regex("[ \\t\\r\\n]+"), " ")
     }
 }

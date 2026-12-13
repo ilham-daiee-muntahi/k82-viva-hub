@@ -13,6 +13,7 @@ import com.k82.vivahub.model.Subject
 import com.k82.vivahub.model.SubjectSummaryManifest
 import com.k82.vivahub.model.VariantItem
 import com.k82.vivahub.model.VivaQuestion
+import com.k82.vivahub.ui.components.TextSanitizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -133,7 +134,7 @@ class QuestionRepository(private val source: DataFileSource) {
                             add(
                                 K80OralItem(
                                     slot = o.optString("slot", ""),
-                                    question = o.optString("question", ""),
+                                    question = TextSanitizer.sanitizePlainText(o.optString("question", "")),
                                     tool = o.optString("tool", ""),
                                     cognitive = o.optString("cognitive", ""),
                                     marks = o.optString("marks", ""),
@@ -206,7 +207,7 @@ class QuestionRepository(private val source: DataFileSource) {
                             add(
                                 SoeQuestion(
                                     qNo = q.optInt("q_no", j + 1),
-                                    question = q.optString("question", ""),
+                                    question = TextSanitizer.sanitizePlainText(q.optString("question", "")),
                                     subparts = subparts,
                                     cognitive = q.optString("cognitive", ""),
                                     marks = q.optString("marks", ""),
@@ -214,9 +215,9 @@ class QuestionRepository(private val source: DataFileSource) {
                                     module = q.optString("module", ""),
                                     subtopic = q.optString("subtopic", ""),
                                     answerHtml = q.optString("answer_html", ""),
-                                    answerPoints = q.optJSONArray("answer_points").toStringList(),
-                                    crossQuestions = q.optJSONArray("cross_questions").toStringList(),
-                                    refs = q.optJSONArray("refs").toStringList()
+                                    answerPoints = q.optJSONArray("answer_points").toSanitizedStringList(),
+                                    crossQuestions = q.optJSONArray("cross_questions").toSanitizedStringList(),
+                                    refs = q.optJSONArray("refs").toSanitizedStringList()
                                 )
                             )
                         }
@@ -338,8 +339,8 @@ class QuestionRepository(private val source: DataFileSource) {
             buildList {
                 for (i in 0 until varArr.length()) {
                     when (val v = varArr.opt(i)) {
-                        is JSONObject -> add(VariantItem(v.optString("source", ""), v.optString("text", "")))
-                        is String -> if (v.isNotBlank()) add(VariantItem("", v))
+                        is JSONObject -> add(VariantItem(v.optString("source", ""), TextSanitizer.sanitizePlainText(v.optString("text", ""))))
+                        is String -> if (v.isNotBlank()) add(VariantItem("", TextSanitizer.sanitizePlainText(v)))
                     }
                 }
             }
@@ -348,7 +349,7 @@ class QuestionRepository(private val source: DataFileSource) {
         return VivaQuestion(
             id = obj.optString("id", ""),
             subject = subject,
-            question = obj.optString("question", ""),
+            question = TextSanitizer.sanitizePlainText(obj.optString("question", "")),
             module = obj.optString("module", ""),
             subtopic = obj.optString("subtopic", ""),
             board = obj.optString("board", ""),
@@ -361,10 +362,10 @@ class QuestionRepository(private val source: DataFileSource) {
             examiners = obj.optJSONArray("examiners").toStringList(),
             slideFiles = obj.optJSONArray("slide_files").toStringList(),
             variants = variants,
-            crossQuestions = obj.optJSONArray("cross_questions").toStringList(),
-            answerPoints = obj.optJSONArray("answer_points").toStringList(),
+            crossQuestions = obj.optJSONArray("cross_questions").toSanitizedStringList(),
+            answerPoints = obj.optJSONArray("answer_points").toSanitizedStringList(),
             answerHtml = obj.optString("answer_html", ""),
-            refs = obj.optJSONArray("refs").toStringList(),
+            refs = obj.optJSONArray("refs").toSanitizedStringList(),
             marks = obj.optJSONArray("marks").toStringList(),
             cognitiveLevels = obj.optJSONArray("cognitive_levels").toStringList(),
             tools = obj.optJSONArray("tools").toStringList(),
@@ -380,6 +381,16 @@ class QuestionRepository(private val source: DataFileSource) {
         return buildList(length()) {
             for (i in 0 until length()) {
                 val s = optString(i, "")
+                if (s.isNotBlank()) add(s)
+            }
+        }
+    }
+
+    private fun JSONArray?.toSanitizedStringList(): List<String> {
+        if (this == null || length() == 0) return emptyList()
+        return buildList(length()) {
+            for (i in 0 until length()) {
+                val s = TextSanitizer.sanitizePlainText(optString(i, ""))
                 if (s.isNotBlank()) add(s)
             }
         }

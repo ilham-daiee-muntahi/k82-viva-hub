@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,9 +59,48 @@ import com.k82.vivahub.model.VivaQuestion
 import com.k82.vivahub.ui.components.AnswerBlockRenderer
 import com.k82.vivahub.ui.components.HighlighterController
 
+private fun cfNorm(s: String): String =
+    s.lowercase()
+        .replace(Regex("[’'`]"), "")
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
+
+private fun levenshteinAtMost1(a: String, b: String): Boolean {
+    if (a == b) return true
+    if (kotlin.math.abs(a.length - b.length) > 1) return false
+    var i = 0
+    var j = 0
+    var diffs = 0
+    while (i < a.length && j < b.length) {
+        if (a[i] == b[j]) {
+            i++; j++
+        } else {
+            diffs++
+            if (diffs > 1) return false
+            when {
+                a.length > b.length -> i++
+                b.length > a.length -> j++
+                else -> { i++; j++ }
+            }
+        }
+    }
+    if (i < a.length || j < b.length) diffs++
+    return diffs <= 1
+}
+
+private fun fuzzyMatches(blob: String, queryTokens: List<String>, blobWords: List<String>): Boolean {
+    if (queryTokens.isEmpty()) return true
+    return queryTokens.all { tok ->
+        if (blob.contains(tok)) return@all true
+        if (tok.length >= 4) blobWords.any { w -> kotlin.math.abs(w.length - tok.length) <= 1 && levenshteinAtMost1(tok, w) }
+        else false
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CardFinderView(
-    isExpandedTablet: Boolean,
+    isTablet: Boolean,
     k80Cards: List<K80Card>,
     anatomyQuestions: List<VivaQuestion>,
     snapshot: StudyStateSnapshot,
@@ -74,21 +115,42 @@ fun CardFinderView(
     val itemById = remember(anatomyQuestions) { anatomyQuestions.associateBy { it.id } }
 
     var boardFilter by remember { mutableStateOf("ALL") }
+    var extraFilter by remember { mutableStateOf("ALL") } // ALL, xray, ct_mri, drawing, dissection, pointing, figure
+    var combinedMode by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var selectedKey by remember { mutableStateOf<String?>(null) }
     var showCompactCard by remember { mutableStateOf(false) }
 
-    val filteredCards = remember(k80Cards, boardFilter, query) {
-        val tokens = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        k80Cards.filter { c ->
-            if (boardFilter != "ALL" && c.board != boardFilter) return@filter false
-            if (tokens.isNotEmpty() && !tokens.all { c.searchBlob.contains(it) }) return@filter false
-            true
+    val cardIndexWords = remember(k80Cards) {
+        k80Cards.associate { c ->
+            val norm = cfNorm(c.searchBlob)
+            c.key to (norm to norm.split(" ").filter { it.length >= 3 }.distinct())
         }
     }
 
-    LaunchedEffect(isExpandedTablet, filteredCards.firstOrNull()?.key) {
-        if (isExpandedTablet && selectedKey == null && filteredCards.isNotEmpty()) {
+    val filteredCards = remember(k80Cards, boardFilter, extraFilter, query, cardIndexWords) {
+        val tokens = cfNorm(query).split(" ").filter { it.isNotEmpty() }
+        k80Cards.filter { c ->
+            if (boardFilter != "ALL" && c.board != boardFilter) return@filter false
+            val p = c.practical
+            val extraOk = when (extraFilter) {
+                "xray" -> p.xray.isNotBlank()
+                "ct_mri" -> p.ctMri.isNotBlank()
+                "drawing" -> p.drawing.isNotBlank()
+                "dissection" -> p.dissection.isNotBlank()
+                "pointing" -> p.pointing.isNotBlank()
+                "figure" -> p.figure.isNotBlank()
+                else -> true
+            }
+            if (!extraOk) return@filter false
+            if (tokens.isEmpty()) return@filter true
+            val (blob, words) = cardIndexWords[c.key] ?: return@filter false
+            fuzzyMatches(blob, tokens, words)
+        }
+    }
+
+    LaunchedEffect(isTablet, filteredCards.firstOrNull()?.key) {
+        if (isTablet && selectedKey == null && filteredCards.isNotEmpty()) {
             selectedKey = filteredCards.first().key
         }
     }
@@ -100,7 +162,7 @@ fun CardFinderView(
         Column(modifier = m.fillMaxHeight()) {
             Column(
                 modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
                     value = query,
@@ -118,7 +180,7 @@ fun CardFinderView(
                     shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("ALL" to "All (${k80Cards.size})", "B1" to "Board I", "B2" to "Board II").forEach { (k, lbl) ->
                         FilterChip(
                             selected = boardFilter == k,
@@ -126,48 +188,107 @@ fun CardFinderView(
                             label = { Text(lbl) }
                         )
                     }
+                    FilterChip(
+                        selected = combinedMode,
+                        onClick = { combinedMode = !combinedMode },
+                        label = { Text(if (combinedMode) "Combined Qs" else "Card List") }
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(
+                        "ALL" to "All Stations",
+                        "xray" to "X-ray",
+                        "ct_mri" to "CT/MRI",
+                        "dissection" to "Dissection",
+                        "drawing" to "Drawing",
+                        "pointing" to "Pointing",
+                        "figure" to "Figure"
+                    ).forEach { (k, lbl) ->
+                        FilterChip(
+                            selected = extraFilter == k,
+                            onClick = { extraFilter = k },
+                            label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
                 }
             }
             HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(filteredCards, key = { it.key }) { card ->
-                    val isSel = isExpandedTablet && selectedCard?.key == card.key
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSel) cs.primaryContainer.copy(alpha = 0.45f) else cs.surfaceContainerLow,
-                        border = BorderStroke(
-                            if (isSel) 1.5.dp else 1.dp,
-                            if (isSel) cs.primary else cs.outlineVariant.copy(alpha = 0.55f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                selectedKey = card.key
-                                showCompactCard = true
-                            }
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+
+            if (combinedMode) {
+                val combined = remember(filteredCards) {
+                    filteredCards.flatMap { c -> c.oralItems.map { c to it } }.take(120)
+                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(combined.indices.toList()) { idx ->
+                        val (card, oi) = combined[idx]
+                        val linked = oi.itemId?.let { itemById[it] }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = cs.surfaceContainerLow,
+                            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (linked != null) onOpenInBank(linked)
+                                    else {
+                                        selectedKey = card.key
+                                        combinedMode = false
+                                        showCompactCard = true
+                                    }
+                                }
                         ) {
-                            Text(
-                                text = "${if (card.board == "B1") "Board I" else "Board II"} · Card ${card.cardNo}",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = cs.primary
-                            )
-                            val preview = card.oralItems.firstOrNull()?.question ?: ""
-                            if (preview.isNotBlank()) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("${card.key} · ${oi.slot}", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                                Text(oi.question, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(filteredCards, key = { it.key }) { card ->
+                        val isSel = isTablet && selectedCard?.key == card.key
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSel) cs.primaryContainer.copy(alpha = 0.45f) else cs.surfaceContainerLow,
+                            border = BorderStroke(
+                                if (isSel) 1.5.dp else 1.dp,
+                                if (isSel) cs.primary else cs.outlineVariant.copy(alpha = 0.55f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedKey = card.key
+                                    showCompactCard = true
+                                }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text(
-                                    text = preview,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = cs.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = "${if (card.board == "B1") "Board I" else "Board II"} · Card ${card.cardNo}",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = cs.primary
                                 )
+                                val preview = card.oralItems.firstOrNull()?.question ?: ""
+                                if (preview.isNotBlank()) {
+                                    Text(
+                                        text = preview,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = cs.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -178,6 +299,8 @@ fun CardFinderView(
 
     val detailPane: @Composable (K80Card, Modifier) -> Unit = { card, m ->
         val expandedAnswers = remember(card.key) { mutableStateMapOf<Int, Boolean>() }
+        val allOpen = card.oralItems.indices.all { expandedAnswers[it] == true }
+
         LazyColumn(
             modifier = m,
             contentPadding = PaddingValues(16.dp),
@@ -197,7 +320,7 @@ fun CardFinderView(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!isExpandedTablet) {
+                            if (!isTablet) {
                                 IconButton(onClick = { showCompactCard = false }) {
                                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                                 }
@@ -227,6 +350,13 @@ fun CardFinderView(
                                 Text("Mock")
                             }
                         }
+                    }
+
+                    FilledTonalButton(onClick = {
+                        val next = !allOpen
+                        card.oralItems.indices.forEach { expandedAnswers[it] = next }
+                    }) {
+                        Text(if (allOpen) "Collapse All Answers" else "Expand All Answers")
                     }
                 }
             }
@@ -335,13 +465,13 @@ fun CardFinderView(
         }
     }
 
-    if (!isExpandedTablet && showCompactCard && selectedCard != null) {
+    if (!isTablet && showCompactCard && selectedCard != null) {
         BackHandler { showCompactCard = false }
         detailPane(selectedCard, modifier.fillMaxSize())
         return
     }
 
-    if (isExpandedTablet) {
+    if (isTablet) {
         Row(modifier = modifier.fillMaxSize()) {
             listPane(Modifier.width(360.dp))
             VerticalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))

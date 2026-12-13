@@ -23,6 +23,14 @@ class HighlighterController(private val db: StudyDatabase) {
     var tool by mutableStateOf(HighlighterTool.PHRASE)
     var color by mutableStateOf(HighlightColor.YELLOW)
     var stylusOnly by mutableStateOf(false)
+    var stylusAutoDetected by mutableStateOf(false)
+
+    fun onStylusDetected() {
+        if (!stylusAutoDetected) {
+            stylusAutoDetected = true
+            stylusOnly = true
+        }
+    }
 
     private val undoStack = mutableStateListOf<HistorySnapshot>()
     private val redoStack = mutableStateListOf<HistorySnapshot>()

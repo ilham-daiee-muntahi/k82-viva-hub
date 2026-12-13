@@ -17,14 +17,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.k82.vivahub.model.HighlightColor
 import com.k82.vivahub.model.HighlightSpan
 import com.k82.vivahub.model.Subject
@@ -49,6 +51,23 @@ fun HighlightColor.swatchColor(): Color = when (this) {
     HighlightColor.BLUE -> Color(0xFF8AB4F8)
 }
 
+fun buildBulletGroupRichText(items: List<RichText>): RichText {
+    if (items.isEmpty()) return RichText("")
+    val sb = StringBuilder()
+    val allSpans = mutableListOf<InlineStyleSpan>()
+    items.forEachIndexed { idx, rt ->
+        if (idx > 0) sb.append('\n')
+        val prefix = "•  "
+        sb.append(prefix)
+        val baseOffset = sb.length
+        sb.append(rt.text)
+        for (sp in rt.spans) {
+            allSpans.add(InlineStyleSpan(baseOffset + sp.start, baseOffset + sp.end, sp.kind))
+        }
+    }
+    return RichText(sb.toString(), allSpans)
+}
+
 @Composable
 fun HighlightableText(
     itemId: String,
@@ -59,6 +78,7 @@ fun HighlightableText(
     highlighter: HighlighterController,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    isBulletGroup: Boolean = false,
     allowSelectionWhenIdle: Boolean = true,
     onActionFeedback: ((String) -> Unit)? = null
 ) {
@@ -75,11 +95,30 @@ fun HighlightableText(
         HighlightColor.PINK to highlightBackgroundColor(HighlightColor.PINK),
         HighlightColor.BLUE to highlightBackgroundColor(HighlightColor.BLUE)
     )
-    val previewColor = highlightBackgroundColor(highlighter.color).copy(alpha = 0.5f)
+    val previewColor = highlightBackgroundColor(highlighter.color).copy(alpha = 0.55f)
 
-    val annotated = remember(richText, scopeSpans, dragPreviewRange, colorMap, previewColor) {
+    val annotated = remember(richText, scopeSpans, dragPreviewRange, colorMap, previewColor, isBulletGroup) {
         buildAnnotatedString {
             append(text)
+            if (isBulletGroup && text.isNotEmpty()) {
+                var lineStart = 0
+                while (lineStart <= text.length) {
+                    val nl = text.indexOf('\n', lineStart)
+                    val lineEnd = if (nl < 0) text.length else nl
+                    if (lineEnd >= lineStart) {
+                        addStyle(
+                            ParagraphStyle(
+                                textIndent = TextIndent(firstLine = 0.sp, restLine = 14.sp),
+                                lineHeight = style.lineHeight
+                            ),
+                            lineStart,
+                            if (nl >= 0) nl + 1 else lineEnd
+                        )
+                    }
+                    if (nl < 0) break
+                    lineStart = nl + 1
+                }
+            }
             for (sp in richText.spans) {
                 val s = sp.start.coerceIn(0, text.length)
                 val e = sp.end.coerceIn(0, text.length)
@@ -115,6 +154,10 @@ fun HighlightableText(
             modifier.pointerInput(itemId, scope, highlighter.tool, highlighter.color, highlighter.stylusOnly, text) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    if (down.type == PointerType.Stylus && !highlighter.stylusAutoDetected) {
+                        highlighter.onStylusDetected()
+                        onActionFeedback?.invoke("Stylus detected — finger touch scrolls normally")
+                    }
                     if (highlighter.stylusOnly && down.type != PointerType.Stylus) {
                         return@awaitEachGesture
                     }
@@ -174,7 +217,7 @@ fun HighlightableText(
                 }
             }
         }
-        else -> { // ERASER
+        else -> {
             modifier.pointerInput(itemId, scope, highlighter.tool, text) {
                 detectTapGestures { pos ->
                     val layout = textLayoutResult ?: return@detectTapGestures
@@ -232,7 +275,7 @@ private fun findSentenceOrLineRange(text: String, offset: Int): IntRange {
         }
         start--
     }
-    while (start < text.length && text[start].isWhitespace()) start++
+    while (start < text.length && (text[start].isWhitespace() || text[start] == '•')) start++
 
     var end = offset
     while (end < text.length) {

@@ -1,17 +1,38 @@
 package com.k82.vivahub.model
 
+enum class StudyProgress(val dbValue: String, val label: String) {
+    UNSEEN("", "Unseen"),
+    REVISION("revision", "Needs Revision"),
+    MASTERED("mastered", "Mastered");
+
+    val isMastered: Boolean get() = this == MASTERED
+    val isRevision: Boolean get() = this == REVISION
+
+    companion object {
+        fun fromDb(raw: String?): StudyProgress = when (raw?.lowercase()) {
+            "mastered" -> MASTERED
+            "revision" -> REVISION
+            else -> UNSEEN
+        }
+    }
+}
+
 data class QuestionUserState(
     val itemId: String,
     val subject: Subject,
-    val mastered: Boolean = false,
+    val progress: StudyProgress = StudyProgress.UNSEEN,
     val bookmarked: Boolean = false,
     val note: String = "",
     val srsReps: Int = 0,
     val srsIntervalDays: Double = 0.0,
     val srsEase: Double = 2.5,
     val srsDueMs: Long = 0L,
-    val srsLapses: Int = 0
-)
+    val srsLapses: Int = 0,
+    val lastGrade: String = ""
+) {
+    val mastered: Boolean get() = progress == StudyProgress.MASTERED
+    val revision: Boolean get() = progress == StudyProgress.REVISION
+}
 
 enum class HighlightColor(val id: String, val label: String) {
     YELLOW("yellow", "Yellow"),
@@ -47,13 +68,14 @@ enum class AppThemeMode(val label: String) {
 }
 
 enum class ColorPaletteMode(val label: String) {
-    MATERIAL_YOU("Material You (System)"),
+    MATERIAL_YOU("Material You"),
     SUBJECT_ADAPTIVE("Subject Adaptive"),
-    OCEAN("Ocean Cyan"),
-    ORCHID("Orchid"),
-    EMERALD("Emerald"),
-    AMBER("Amber"),
-    CRIMSON("Crimson");
+    CYAN("Cyan Manta"),
+    ORCHID("Orchid Pink"),
+    SAPPHIRE("Sapphire"),
+    EMERALD("Emerald Teal"),
+    AMBER("Amber Gold"),
+    CRIMSON("Crimson Rose");
 
     companion object {
         fun fromName(name: String?): ColorPaletteMode =
@@ -82,10 +104,11 @@ enum class CardDensity(val label: String) {
 data class UiSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val paletteMode: ColorPaletteMode = ColorPaletteMode.MATERIAL_YOU,
-    val answerFontSizeSp: Float = 15f,
+    val uiScalePercent: Int = 100,
+    val answerFontSizeSp: Float = 14f,
     val readingFont: ReadingFont = ReadingFont.SANS,
     val cardDensity: CardDensity = CardDensity.COMFORTABLE,
-    val inlineExpandInBank: Boolean = false
+    val uiMotionEnabled: Boolean = true
 )
 
 data class StudyStateSnapshot(
@@ -94,7 +117,9 @@ data class StudyStateSnapshot(
     val todayReviews: Int = 0
 ) {
     fun stateFor(id: String): QuestionUserState? = statesById[id]
-    fun isMastered(id: String): Boolean = statesById[id]?.mastered == true
+    fun progressFor(id: String): StudyProgress = statesById[id]?.progress ?: StudyProgress.UNSEEN
+    fun isMastered(id: String): Boolean = progressFor(id) == StudyProgress.MASTERED
+    fun isRevision(id: String): Boolean = progressFor(id) == StudyProgress.REVISION
     fun isBookmarked(id: String): Boolean = statesById[id]?.bookmarked == true
     fun noteFor(id: String): String = statesById[id]?.note ?: ""
     fun highlightsFor(id: String): List<HighlightSpan> = highlightsById[id].orEmpty()

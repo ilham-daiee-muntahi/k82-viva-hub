@@ -2,6 +2,7 @@ package com.k82.vivahub.data
 
 import com.k82.vivahub.model.QuestionUserState
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.round
 
 enum class SrsGrade(val id: String, val label: String) {
@@ -19,74 +20,96 @@ object SrsEngine {
         grade: SrsGrade,
         nowMs: Long = System.currentTimeMillis()
     ): QuestionUserState {
-        var reps = current.srsReps
-        var intervalDays = current.srsIntervalDays
-        var ease = current.srsEase.takeIf { it > 1.0 } ?: 2.5
-        var lapses = current.srsLapses
+        val ease0 = current.srsEase.takeIf { it > 1.0 } ?: 2.5
+        val int0 = current.srsIntervalDays
+        val reps0 = current.srsReps
+        val lapses0 = current.srsLapses
+
+        var ease = ease0
+        var interval = int0
+        var reps = reps0
+        var lapses = lapses0
 
         when (grade) {
             SrsGrade.AGAIN -> {
                 reps = 0
-                intervalDays = 10.0 / 1440.0 // 10 minutes
-                ease = max(1.3, ease - 0.2)
-                lapses += 1
+                interval = 0.0
+                lapses = lapses0 + 1
+                ease = max(1.3, ((ease0 - 0.2) * 100.0).toInt() / 100.0)
+                return current.copy(
+                    srsReps = reps,
+                    srsIntervalDays = interval,
+                    srsEase = ease,
+                    srsDueMs = nowMs,
+                    srsLapses = lapses,
+                    lastGrade = grade.id
+                )
             }
             SrsGrade.HARD -> {
-                if (reps == 0) {
-                    intervalDays = 0.5
-                } else {
-                    intervalDays = max(1.0, intervalDays * 1.2)
-                }
-                ease = max(1.3, ease - 0.15)
-                reps += 1
+                interval = if (reps0 == 0) 0.5 else max(1.0, round(int0 * 1.2))
+                reps = reps0 + 1
+                ease = max(1.3, ((ease0 - 0.15) * 100.0).toInt() / 100.0)
             }
             SrsGrade.GOOD -> {
-                intervalDays = when (reps) {
+                interval = when (reps0) {
                     0 -> 1.0
-                    1 -> 3.0
-                    else -> max(1.0, round(intervalDays * ease))
+                    1 -> 6.0
+                    else -> max(1.0, round(int0 * ease0))
                 }
-                reps += 1
+                reps = reps0 + 1
             }
             SrsGrade.EASY -> {
-                intervalDays = when (reps) {
+                interval = when (reps0) {
                     0 -> 4.0
-                    1 -> 6.0
-                    else -> max(2.0, round(intervalDays * ease * 1.3))
+                    1 -> 10.0
+                    else -> max(int0 + 1.0, round(int0 * ease0 * 1.3))
                 }
-                ease += 0.15
-                reps += 1
+                reps = reps0 + 1
+                ease = min(3.0, ((ease0 + 0.15) * 100.0).toInt() / 100.0)
             }
         }
 
-        val dueMs = nowMs + (intervalDays * DAY_MS).toLong()
+        val dueMs = nowMs + round(interval * DAY_MS).toLong()
         return current.copy(
             srsReps = reps,
-            srsIntervalDays = intervalDays,
+            srsIntervalDays = interval,
             srsEase = ease,
             srsDueMs = dueMs,
             srsLapses = lapses,
-            mastered = if (grade == SrsGrade.EASY || (grade == SrsGrade.GOOD && reps >= 2)) true else current.mastered
+            lastGrade = grade.id
         )
     }
 
     fun formatInterval(days: Double): String {
-        if (days < 1.0) {
-            val mins = max(1, round(days * 1440.0).toInt())
-            return if (mins < 60) "${mins}m" else "${max(1, mins / 60)}h"
-        }
+        if (days <= 0.0) return "Now"
+        if (days < 1.0) return "12h"
         val d = round(days).toInt()
-        return when {
-            d < 14 -> "${d}d"
-            d < 60 -> "${max(2, round(d / 7.0).toInt())}w"
-            else -> "${max(2, round(d / 30.0).toInt())}mo"
+        if (d < 30) return "${d}d"
+        if (d < 365) {
+            val mo = (d / 30.0)
+            val txt = String.format("%.1f", mo).removeSuffix(".0")
+            return "${txt}mo"
         }
+        val yr = (d / 365.0)
+        val txt = String.format("%.1f", yr).removeSuffix(".0")
+        return "${txt}y"
     }
 
     fun isDue(state: QuestionUserState?, nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (state == null || state.srsDueMs <= 0L) return false
+        if (state == null || (state.srsReps == 0 && state.srsDueMs <= 0L && state.srsLapses == 0)) return false
         return state.srsDueMs <= nowMs
     }
 
-    fun isNew(state: QuestionUserState?): Boolean = state == null || (state.srsReps == 0 && state.srsDueMs <= 0L)
+    fun isNew(state: QuestionUserState?): Boolean =
+        state == null || (state.srsReps == 0 && state.srsDueMs <= 0L && state.srsLapses == 0)
+
+    fun isDueOrNew(state: QuestionUserState?, nowMs: Long = System.currentTimeMillis()): Boolean =
+        isNew(state) || isDue(state, nowMs)
+
+    fun statusLabel(state: QuestionUserState?, nowMs: Long = System.currentTimeMillis()): String {
+        if (isNew(state)) return "Anki: New"
+        if (state!!.srsDueMs <= nowMs) return "Anki: Due"
+        val daysLeft = max(1, kotlin.math.ceil((state.srsDueMs - nowMs).toDouble() / DAY_MS).toInt())
+        return "Anki: ${formatInterval(daysLeft.toDouble())}"
+    }
 }

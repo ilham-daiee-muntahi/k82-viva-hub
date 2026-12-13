@@ -47,9 +47,19 @@ data class VivaQuestion(
             for (v in variants) append(v.text.lowercase()).append(' ')
             for (c in crossQuestions) append(c.lowercase()).append(' ')
             for (a in answerPoints) append(a.lowercase()).append(' ')
+            if (answerHtml.isNotBlank()) {
+                append(answerHtml.replace(Regex("<[^>]+>"), " ").lowercase()).append(' ')
+            }
+            for (sf in slideFiles) append(sf.lowercase()).append(' ')
+            for (cr in cardRefs) append(cr.lowercase()).append(' ')
+            for (sr in sources) append(sr.lowercase()).append(' ')
+            for (ex in examiners) append(ex.lowercase()).append(' ')
             for (r in refs) append(r.lowercase()).append(' ')
         }
     }
+
+    val hasVivaAnswer: Boolean
+        get() = answerHtml.isNotBlank() || answerPoints.isNotEmpty()
 
     val maxMarkNumeric: Int by lazy(LazyThreadSafetyMode.NONE) {
         var best = 0

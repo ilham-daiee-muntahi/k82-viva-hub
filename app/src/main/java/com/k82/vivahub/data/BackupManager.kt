@@ -3,6 +3,7 @@ package com.k82.vivahub.data
 import com.k82.vivahub.model.HighlightColor
 import com.k82.vivahub.model.HighlightSpan
 import com.k82.vivahub.model.QuestionUserState
+import com.k82.vivahub.model.StudyProgress
 import com.k82.vivahub.model.StudyStateSnapshot
 import com.k82.vivahub.model.Subject
 import org.json.JSONArray
@@ -17,7 +18,9 @@ object BackupManager {
         val srs = JSONObject()
 
         for ((id, st) in snapshot.statesById) {
-            if (st.mastered) progress.put(id, true)
+            if (st.progress != StudyProgress.UNSEEN) {
+                progress.put(id, st.progress.dbValue)
+            }
             if (st.bookmarked) bookmarks.put(id, true)
             if (st.note.isNotBlank()) notes.put(id, st.note)
             if (st.srsReps > 0 || st.srsDueMs > 0L || st.srsLapses > 0) {
@@ -29,6 +32,7 @@ object BackupManager {
                         put("ease", st.srsEase)
                         put("due", st.srsDueMs)
                         put("lapses", st.srsLapses)
+                        if (st.lastGrade.isNotBlank()) put("lastGrade", st.lastGrade)
                     }
                 )
             }
@@ -55,7 +59,7 @@ object BackupManager {
 
         return JSONObject().apply {
             put("app", "k82-viva-hub")
-            put("formatVersion", 2)
+            put("formatVersion", 3)
             put("exportedAt", System.currentTimeMillis())
             put("progress", progress)
             put("bookmarks", bookmarks)
@@ -88,18 +92,25 @@ object BackupManager {
 
         val states = mutableMapOf<String, QuestionUserState>()
         for (id in allIds) {
+            val rawProg = progressObj.opt(id)
+            val progress = when (rawProg) {
+                is Boolean -> if (rawProg) StudyProgress.MASTERED else StudyProgress.UNSEEN
+                is String -> StudyProgress.fromDb(rawProg)
+                else -> StudyProgress.UNSEEN
+            }
             val s = srsObj.optJSONObject(id)
             val state = QuestionUserState(
                 itemId = id,
                 subject = Subject.inferFromItemId(id),
-                mastered = progressObj.optBoolean(id, false),
+                progress = progress,
                 bookmarked = bookmarksObj.optBoolean(id, false),
                 note = notesObj.optString(id, ""),
                 srsReps = s?.optInt("reps", 0) ?: 0,
                 srsIntervalDays = s?.optDouble("interval", 0.0) ?: 0.0,
                 srsEase = s?.optDouble("ease", 2.5) ?: 2.5,
                 srsDueMs = s?.optLong("due", 0L) ?: 0L,
-                srsLapses = s?.optInt("lapses", 0) ?: 0
+                srsLapses = s?.optInt("lapses", 0) ?: 0,
+                lastGrade = s?.optString("lastGrade", "") ?: ""
             )
             states[id] = state
         }

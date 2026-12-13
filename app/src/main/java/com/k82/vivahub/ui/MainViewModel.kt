@@ -12,15 +12,13 @@ import com.k82.vivahub.data.DataFileSource
 import com.k82.vivahub.data.DataSyncManager
 import com.k82.vivahub.data.DataSyncPrefs
 import com.k82.vivahub.data.DataSyncWorker
-import com.k82.vivahub.data.DigestExporter
-import com.k82.vivahub.data.DigestItemEntry
 import com.k82.vivahub.data.QuestionRepository
-import com.k82.vivahub.data.SrsEngine
 import com.k82.vivahub.data.SrsGrade
 import com.k82.vivahub.data.StudyDatabase
 import com.k82.vivahub.data.SyncInterval
 import com.k82.vivahub.model.K80Card
 import com.k82.vivahub.model.SoeSet
+import com.k82.vivahub.model.StudyProgress
 import com.k82.vivahub.model.StudyStateSnapshot
 import com.k82.vivahub.model.Subject
 import com.k82.vivahub.model.SubjectSummaryManifest
@@ -35,46 +33,49 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class TopDestination(val label: String) {
-    HOME("Home"),
-    BANK("Bank"),
-    STUDY("Study"),
-    DIGEST("Digest")
-}
+enum class StudyView(val label: String) {
+    BANK("Question Bank"),
+    MOCK("Mock SOE Card (50m)"),
+    FLASH("Flashcards"),
+    FINDER("Card Finder");
 
-enum class StudySubTab(val label: String) {
-    FLASHCARDS("Flashcards"),
-    MOCK("Mock / SOE"),
-    CARD_FINDER("Card Finder")
+    fun labelFor(subject: Subject): String = when {
+        this == MOCK && subject == Subject.ANATOMY -> "Mock Viva Card"
+        this == MOCK -> "Mock SOE Card (50m)"
+        else -> label
+    }
 }
 
 enum class BankSort(val label: String) {
-    YIELD("Highest Yield"),
-    DEFAULT("Card Order"),
-    MARKS("Highest Marks"),
-    UNMASTERED("Unmastered First")
+    YIELD("High-Yield First"),
+    SYLLABUS("Syllabus Order"),
+    SOURCES("Most Sources"),
+    MARKS("Marks High→Low")
 }
 
 enum class BankStatusFilter(val label: String) {
-    ALL("All"),
-    UNMASTERED("Unmastered"),
+    ALL("Status: All"),
+    UNSEEN("Unseen"),
+    REVISION("Needs Revision"),
     MASTERED("Mastered"),
     BOOKMARKED("Bookmarked"),
-    HIGHLIGHTED("Highlighted"),
-    NOTED("With Notes")
+    HIGHLIGHTED("Has Highlights"),
+    ANSWERED("Has Viva Answer")
 }
 
 data class BankFilters(
-    val division: String = "ALL", // B1 / B2 / Paper I / Paper II / ALL
+    val division: String = "ALL", // ALL | B1 | B2 | Paper I | Paper II
     val module: String = "ALL",
     val subtopic: String = "ALL",
     val tags: Set<String> = emptySet(),
     val tagAndMode: Boolean = true,
-    val sources: Set<String> = emptySet(),
     val examiners: Set<String> = emptySet(),
-    val cognitive: String = "ALL",
-    val minMarks: Int = 0,
-    val minYield: Int = 0,
+    val examinerAndMode: Boolean = false,
+    val sources: Set<String> = emptySet(),
+    val sourceAndMode: Boolean = false,
+    val minRepeatFreq: Int = 0, // 0, 2, 4
+    val cognitive: String = "ALL", // ALL, R, U, A, E
+    val marksFilter: String = "ALL", // ALL, 10, 7, 5, 3, 2, 1
     val status: BankStatusFilter = BankStatusFilter.ALL,
     val sort: BankSort = BankSort.YIELD,
     val query: String = ""
@@ -85,12 +86,13 @@ data class BankFilters(
             module != "ALL",
             subtopic != "ALL",
             tags.isNotEmpty(),
-            sources.isNotEmpty(),
             examiners.isNotEmpty(),
+            sources.isNotEmpty(),
+            minRepeatFreq > 0,
             cognitive != "ALL",
-            minMarks > 0,
-            minYield > 0,
-            status != BankStatusFilter.ALL
+            marksFilter != "ALL",
+            status != BankStatusFilter.ALL,
+            query.isNotBlank()
         ).count { it }
 }
 
@@ -103,10 +105,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val studySnapshot: StateFlow<StudyStateSnapshot> = db.snapshot
 
-    var currentDestination by mutableStateOf(TopDestination.HOME)
+    var currentView by mutableStateOf(StudyView.BANK)
     var activeSubject by mutableStateOf(Subject.fromId(prefs.activeSubjectId))
-    var studySubTab by mutableStateOf(StudySubTab.FLASHCARDS)
     var uiSettings by mutableStateOf(prefs.loadUiSettings())
+
+    // Modal overlays
+    var showDigestModal by mutableStateOf(false)
+    var showSettingsModal by mutableStateOf(false)
+    var showAboutModal by mutableStateOf(false)
 
     private val _manifests = MutableStateFlow<Map<Subject, SubjectSummaryManifest>>(emptyMap())
     val manifests: StateFlow<Map<Subject, SubjectSummaryManifest>> = _manifests.asStateFlow()
@@ -122,9 +128,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var isLoadingSubject by mutableStateOf(false)
     var bankFilters by mutableStateOf(BankFilters())
-    var selectedBankQuestionId by mutableStateOf<String?>(null)
-    var showReaderFullscreenOnCompact by mutableStateOf(false)
-    var lastOpenedQuestionId by mutableStateOf(prefs.lastOpenedQuestionId)
+    var expandedQuestionIds by mutableStateOf<Set<String>>(emptySet())
+    var pendingScrollToQuestionId by mutableStateOf<String?>(null)
 
     // Mock / CardFinder handoff
     var requestedMockCardKey by mutableStateOf<String?>(null)
@@ -137,7 +142,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var syncStatusBanner by mutableStateOf<String?>(null)
     var pendingReloadPromptCount by mutableStateOf(prefs.pendingReloadCount)
 
-    // Sync prefs mirrored for compose reactivity
     var syncInterval by mutableStateOf(prefs.syncInterval)
     var wifiOnly by mutableStateOf(prefs.wifiOnly)
     var repoOwner by mutableStateOf(prefs.repoOwner)
@@ -156,12 +160,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _manifests.value = repo.getAllManifests()
             loadSubjectData(activeSubject)
-            // Preload remaining subjects quietly in background so Home stats & global search are instant
             launch(Dispatchers.IO) {
                 for (s in Subject.entries) {
                     if (s != activeSubject) {
                         val qs = repo.getQuestions(s)
                         _questionsBySubject.value = _questionsBySubject.value + (s to qs)
+                        if (s == Subject.ANATOMY && _k80Cards.value.isEmpty()) {
+                            _k80Cards.value = repo.getK80Cards()
+                        } else if (s.supportsSoeSets && !_soeSetsBySubject.value.containsKey(s)) {
+                            _soeSetsBySubject.value = _soeSetsBySubject.value + (s to repo.getSoeSets(s))
+                        }
                     }
                 }
             }
@@ -172,13 +180,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (subject != activeSubject) {
             activeSubject = subject
             prefs.activeSubjectId = subject.id
-            if (!subject.supportsCardFinder && studySubTab == StudySubTab.CARD_FINDER) {
-                studySubTab = StudySubTab.FLASHCARDS
+            if (!subject.supportsCardFinder && currentView == StudyView.FINDER) {
+                currentView = StudyView.BANK
             }
             if (resetFilters) {
                 bankFilters = BankFilters()
-                selectedBankQuestionId = null
-                showReaderFullscreenOnCompact = false
+                expandedQuestionIds = emptySet()
             }
         }
         viewModelScope.launch {
@@ -192,8 +199,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _k80Cards.value = repo.getK80Cards()
             }
             if (subject.supportsSoeSets && !_soeSetsBySubject.value.containsKey(subject)) {
-                val sets = repo.getSoeSets(subject)
-                _soeSetsBySubject.value = _soeSetsBySubject.value + (subject to sets)
+                _soeSetsBySubject.value = _soeSetsBySubject.value + (subject to repo.getSoeSets(subject))
             }
             return
         }
@@ -204,38 +210,118 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (subject == Subject.ANATOMY) {
                 _k80Cards.value = repo.getK80Cards()
             } else if (subject.supportsSoeSets) {
-                val sets = repo.getSoeSets(subject)
-                _soeSetsBySubject.value = _soeSetsBySubject.value + (subject to sets)
+                _soeSetsBySubject.value = _soeSetsBySubject.value + (subject to repo.getSoeSets(subject))
             }
         } finally {
             isLoadingSubject = false
         }
     }
 
-    fun openQuestionInBank(item: VivaQuestion) {
-        selectSubject(item.subject, resetFilters = false)
-        bankFilters = BankFilters()
-        selectedBankQuestionId = item.id
-        lastOpenedQuestionId = item.id
-        prefs.lastOpenedQuestionId = item.id
-        showReaderFullscreenOnCompact = true
-        currentDestination = TopDestination.BANK
+    fun computeFilteredQuestions(
+        subject: Subject = activeSubject,
+        filters: BankFilters = bankFilters,
+        snapshot: StudyStateSnapshot = studySnapshot.value
+    ): List<VivaQuestion> {
+        val all = _questionsBySubject.value[subject].orEmpty()
+        if (all.isEmpty()) return emptyList()
+        val tokens = filters.query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+        val base = all.filter { q ->
+            if (filters.division != "ALL") {
+                val ok = if (subject == Subject.ANATOMY) q.board == filters.division else q.paper == filters.division
+                if (!ok) return@filter false
+            }
+            if (filters.module != "ALL" && q.module != filters.module) return@filter false
+            if (filters.subtopic != "ALL" && q.subtopic != filters.subtopic) return@filter false
+
+            if (filters.tags.isNotEmpty()) {
+                val ok = if (filters.tagAndMode) filters.tags.all { it in q.tags } else filters.tags.any { it in q.tags }
+                if (!ok) return@filter false
+            }
+            if (filters.examiners.isNotEmpty()) {
+                val ok = if (filters.examinerAndMode) filters.examiners.all { it in q.examiners } else filters.examiners.any { it in q.examiners }
+                if (!ok) return@filter false
+            }
+            if (filters.sources.isNotEmpty()) {
+                val ok = if (filters.sourceAndMode) filters.sources.all { it in q.sources } else filters.sources.any { it in q.sources }
+                if (!ok) return@filter false
+            }
+            if (filters.minRepeatFreq == 2 && q.freqCount < 2 && q.distinctSourceCount < 2) return@filter false
+            if (filters.minRepeatFreq == 4 && q.freqCount < 4 && q.distinctSourceCount < 3) return@filter false
+            if (filters.cognitive != "ALL" && q.cognitiveLevels.none { it.contains(filters.cognitive, ignoreCase = true) }) {
+                return@filter false
+            }
+            if (filters.marksFilter != "ALL") {
+                val targetM = filters.marksFilter.toIntOrNull()
+                if (targetM != null && q.maxMarkNumeric != targetM) return@filter false
+            }
+
+            when (filters.status) {
+                BankStatusFilter.ALL -> Unit
+                BankStatusFilter.UNSEEN -> if (snapshot.progressFor(q.id) != StudyProgress.UNSEEN) return@filter false
+                BankStatusFilter.REVISION -> if (snapshot.progressFor(q.id) != StudyProgress.REVISION) return@filter false
+                BankStatusFilter.MASTERED -> if (snapshot.progressFor(q.id) != StudyProgress.MASTERED) return@filter false
+                BankStatusFilter.BOOKMARKED -> if (!snapshot.isBookmarked(q.id)) return@filter false
+                BankStatusFilter.HIGHLIGHTED -> if (snapshot.highlightsFor(q.id).isEmpty()) return@filter false
+                BankStatusFilter.ANSWERED -> if (!q.hasVivaAnswer) return@filter false
+            }
+
+            if (tokens.isNotEmpty()) {
+                val noteLower = snapshot.noteFor(q.id).lowercase()
+                val ok = tokens.all { t -> q.searchBlob.contains(t) || noteLower.contains(t) }
+                if (!ok) return@filter false
+            }
+            true
+        }
+
+        return when (filters.sort) {
+            BankSort.YIELD -> base.sortedByDescending { it.yieldScore }
+            BankSort.SYLLABUS -> base
+            BankSort.SOURCES -> base.sortedWith(
+                compareByDescending<VivaQuestion> { it.distinctSourceCount }.thenByDescending { it.freqCount }
+            )
+            BankSort.MARKS -> base.sortedWith(
+                compareByDescending<VivaQuestion> { it.maxMarkNumeric }.thenByDescending { it.yieldScore }
+            )
+        }
     }
 
-    fun selectBankQuestion(id: String?) {
-        selectedBankQuestionId = id
-        if (id != null) {
-            lastOpenedQuestionId = id
-            prefs.lastOpenedQuestionId = id
-            showReaderFullscreenOnCompact = true
+    fun toggleTagFilter(tag: String) {
+        val next = if (tag in bankFilters.tags) bankFilters.tags - tag else bankFilters.tags + tag
+        bankFilters = bankFilters.copy(tags = next)
+    }
+
+    fun toggleExaminerFilter(ex: String) {
+        val next = if (ex in bankFilters.examiners) bankFilters.examiners - ex else bankFilters.examiners + ex
+        bankFilters = bankFilters.copy(examiners = next)
+    }
+
+    fun toggleSourceFilter(src: String) {
+        val next = if (src in bankFilters.sources) bankFilters.sources - src else bankFilters.sources + src
+        bankFilters = bankFilters.copy(sources = next)
+    }
+
+    fun toggleExpandQuestion(id: String) {
+        expandedQuestionIds = if (id in expandedQuestionIds) expandedQuestionIds - id else expandedQuestionIds + id
+    }
+
+    fun jumpToQuestion(item: VivaQuestion) {
+        showDigestModal = false
+        selectSubject(item.subject, resetFilters = false)
+        val currentlyVisible = computeFilteredQuestions(item.subject, bankFilters, studySnapshot.value).any { it.id == item.id }
+        if (!currentlyVisible) {
+            bankFilters = BankFilters()
         }
+        expandedQuestionIds = expandedQuestionIds + item.id
+        pendingScrollToQuestionId = item.id
+        currentView = StudyView.BANK
+        prefs.lastOpenedQuestionId = item.id
     }
 
     fun openCardInMock(card: K80Card) {
         selectSubject(Subject.ANATOMY, resetFilters = false)
         requestedMockCardKey = card.key
-        studySubTab = StudySubTab.MOCK
-        currentDestination = TopDestination.STUDY
+        currentView = StudyView.MOCK
     }
 
     fun updateSettings(transform: (UiSettings) -> UiSettings) {
@@ -245,39 +331,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleMastered(q: VivaQuestion) = db.toggleMastered(q.id, q.subject)
+    fun toggleRevision(q: VivaQuestion) = db.toggleRevision(q.id, q.subject)
     fun toggleBookmark(q: VivaQuestion) = db.toggleBookmark(q.id, q.subject)
     fun setNote(q: VivaQuestion, note: String) = db.setNote(q.id, q.subject, note)
     fun gradeFlashcard(q: VivaQuestion, grade: SrsGrade) = db.applySrsReview(q.id, q.subject, grade)
-
-    fun getItemById(id: String): VivaQuestion? {
-        repo.getLoadedItemById(id)?.let { return it }
-        for (list in _questionsBySubject.value.values) {
-            list.firstOrNull { it.id == id }?.let { return it }
-        }
-        return null
-    }
-
-    fun buildDigestEntries(subjectFilter: Subject?): List<DigestItemEntry> {
-        val snap = studySnapshot.value
-        val out = mutableListOf<DigestItemEntry>()
-        val targetSubjects = if (subjectFilter != null) listOf(subjectFilter) else Subject.entries
-        for (s in targetSubjects) {
-            val items = _questionsBySubject.value[s].orEmpty()
-            for (q in items) {
-                if (snap.hasDigestData(q.id)) {
-                    out.add(
-                        DigestItemEntry(
-                            question = q,
-                            bookmarked = snap.isBookmarked(q.id),
-                            note = snap.noteFor(q.id),
-                            highlights = snap.highlightsFor(q.id)
-                        )
-                    )
-                }
-            }
-        }
-        return out
-    }
 
     fun totalDigestCount(): Int {
         val snap = studySnapshot.value
@@ -289,14 +346,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (list.isNotEmpty()) ids.add(id)
         }
         return ids.size
-    }
-
-    fun totalDueCount(subject: Subject? = null): Int {
-        val snap = studySnapshot.value
-        val now = System.currentTimeMillis()
-        return snap.statesById.values.count { st ->
-            (subject == null || st.subject == subject) && SrsEngine.isDue(st, now)
-        }
     }
 
     fun exportBackupJson(): String = BackupManager.exportUnifiedJson(studySnapshot.value)
@@ -395,6 +444,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (s != activeSubject) {
                     val qs = repo.getQuestions(s)
                     _questionsBySubject.value = _questionsBySubject.value + (s to qs)
+                    if (s == Subject.ANATOMY) _k80Cards.value = repo.getK80Cards()
+                    else if (s.supportsSoeSets) _soeSetsBySubject.value = _soeSetsBySubject.value + (s to repo.getSoeSets(s))
                 }
             }
         }

@@ -95,6 +95,24 @@ object DigestExporter {
         printDigestPdf(context, "${q.id} — ${q.subject.title}", listOf(entry), includeFullAnswers = true)
     }
 
+    fun printBankSnapshotPdf(
+        context: Context,
+        title: String,
+        questions: List<VivaQuestion>,
+        snapshot: StudyStateSnapshot
+    ) {
+        val entries = questions.take(120).map { q ->
+            val st = snapshot.stateFor(q.id)
+            DigestItemEntry(
+                question = q,
+                bookmarked = st?.bookmarked == true,
+                note = st?.note ?: "",
+                highlights = snapshot.highlightsFor(q.id)
+            )
+        }
+        printDigestPdf(context, title, entries, includeFullAnswers = true)
+    }
+
     private fun buildPrintHtml(
         title: String,
         entries: List<DigestItemEntry>,

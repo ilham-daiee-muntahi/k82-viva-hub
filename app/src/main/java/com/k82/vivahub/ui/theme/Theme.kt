@@ -21,7 +21,8 @@ import com.k82.vivahub.model.ColorPaletteMode
 import com.k82.vivahub.model.Subject
 import com.k82.vivahub.model.UiSettings
 
-private data class SeedSpec(
+data class SeedSpec(
+    val dotColor: Color,
     val lightPrimary: Color,
     val lightOnPrimary: Color,
     val lightPrimaryContainer: Color,
@@ -32,60 +33,92 @@ private data class SeedSpec(
     val darkOnPrimaryContainer: Color
 )
 
-private val OceanSeed = SeedSpec(
+val CyanSeed = SeedSpec(
+    dotColor = Color(0xFF3281EA),
     lightPrimary = Color(0xFF006494),
     lightOnPrimary = Color(0xFFFFFFFF),
     lightPrimaryContainer = Color(0xFFCBE6FF),
     lightOnPrimaryContainer = Color(0xFF001E30),
-    darkPrimary = Color(0xFF8FCEFF),
+    darkPrimary = Color(0xFF7DD3FC),
     darkOnPrimary = Color(0xFF00344F),
-    darkPrimaryContainer = Color(0xFF004B70),
+    darkPrimaryContainer = Color(0xFF08395C),
     darkOnPrimaryContainer = Color(0xFFCBE6FF)
 )
 
-private val OrchidSeed = SeedSpec(
+val OrchidSeed = SeedSpec(
+    dotColor = Color(0xFFC026D3),
     lightPrimary = Color(0xFF8B2FC9),
     lightOnPrimary = Color(0xFFFFFFFF),
     lightPrimaryContainer = Color(0xFFF6D9FF),
     lightOnPrimaryContainer = Color(0xFF30004B),
-    darkPrimary = Color(0xFFE9B3FF),
+    darkPrimary = Color(0xFFE879F9),
     darkOnPrimary = Color(0xFF4F0078),
-    darkPrimaryContainer = Color(0xFF6F0DA8),
+    darkPrimaryContainer = Color(0xFF6B1175),
     darkOnPrimaryContainer = Color(0xFFF6D9FF)
 )
 
-private val EmeraldSeed = SeedSpec(
+val SapphireSeed = SeedSpec(
+    dotColor = Color(0xFF3B82F6),
+    lightPrimary = Color(0xFF1D4ED8),
+    lightOnPrimary = Color(0xFFFFFFFF),
+    lightPrimaryContainer = Color(0xFFDBEAFE),
+    lightOnPrimaryContainer = Color(0xFF0C214A),
+    darkPrimary = Color(0xFF93C5FD),
+    darkOnPrimary = Color(0xFF0C214A),
+    darkPrimaryContainer = Color(0xFF1E3A8A),
+    darkOnPrimaryContainer = Color(0xFFDBEAFE)
+)
+
+val EmeraldSeed = SeedSpec(
+    dotColor = Color(0xFF10B981),
     lightPrimary = Color(0xFF006B58),
     lightOnPrimary = Color(0xFFFFFFFF),
     lightPrimaryContainer = Color(0xFF79F8DC),
     lightOnPrimaryContainer = Color(0xFF002019),
     darkPrimary = Color(0xFF5ADBC0),
     darkOnPrimary = Color(0xFF00382D),
-    darkPrimaryContainer = Color(0xFF005142),
-    darkOnPrimaryContainer = Color(0xFF79F8DC)
+    darkPrimaryContainer = Color(0xFF064E3B),
+    darkOnPrimaryContainer = Color(0xFFA7F3D0)
 )
 
-private val AmberSeed = SeedSpec(
+val AmberSeed = SeedSpec(
+    dotColor = Color(0xFFF59E0B),
     lightPrimary = Color(0xFF855400),
     lightOnPrimary = Color(0xFFFFFFFF),
     lightPrimaryContainer = Color(0xFFFFDDB7),
     lightOnPrimaryContainer = Color(0xFF2A1800),
-    darkPrimary = Color(0xFFFFB95C),
-    darkOnPrimary = Color(0xFF462A00),
-    darkPrimaryContainer = Color(0xFF653E00),
-    darkOnPrimaryContainer = Color(0xFFFFDDB7)
+    darkPrimary = Color(0xFFFBBF24),
+    darkOnPrimary = Color(0xFF422006),
+    darkPrimaryContainer = Color(0xFF78350F),
+    darkOnPrimaryContainer = Color(0xFFFDE68A)
 )
 
-private val CrimsonSeed = SeedSpec(
+val CrimsonSeed = SeedSpec(
+    dotColor = Color(0xFFF43F5E),
     lightPrimary = Color(0xFFB3263E),
     lightOnPrimary = Color(0xFFFFFFFF),
     lightPrimaryContainer = Color(0xFFFFD9DC),
     lightOnPrimaryContainer = Color(0xFF40000D),
-    darkPrimary = Color(0xFFFFB2B9),
-    darkOnPrimary = Color(0xFF67001B),
-    darkPrimaryContainer = Color(0xFF91072A),
-    darkOnPrimaryContainer = Color(0xFFFFD9DC)
+    darkPrimary = Color(0xFFFB7185),
+    darkOnPrimary = Color(0xFF4C0519),
+    darkPrimaryContainer = Color(0xFF881337),
+    darkOnPrimaryContainer = Color(0xFFFECDD3)
 )
+
+fun ColorPaletteMode.seedOrNull(activeSubject: Subject): SeedSpec? = when (this) {
+    ColorPaletteMode.MATERIAL_YOU -> null
+    ColorPaletteMode.SUBJECT_ADAPTIVE -> when (activeSubject) {
+        Subject.ANATOMY -> CyanSeed
+        Subject.BIOCHEMISTRY -> OrchidSeed
+        Subject.PHYSIOLOGY -> EmeraldSeed
+    }
+    ColorPaletteMode.CYAN -> CyanSeed
+    ColorPaletteMode.ORCHID -> OrchidSeed
+    ColorPaletteMode.SAPPHIRE -> SapphireSeed
+    ColorPaletteMode.EMERALD -> EmeraldSeed
+    ColorPaletteMode.AMBER -> AmberSeed
+    ColorPaletteMode.CRIMSON -> CrimsonSeed
+}
 
 private fun buildLightScheme(seed: SeedSpec): ColorScheme = lightColorScheme(
     primary = seed.lightPrimary,
@@ -130,48 +163,68 @@ private fun buildDarkScheme(seed: SeedSpec, amoled: Boolean): ColorScheme = dark
     outlineVariant = Color(0xFF42474E)
 )
 
-private val AppTypography = Typography(
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.2).sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 15.sp,
-        lineHeight = 23.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+private fun scaledTypography(scalePercent: Int): Typography {
+    val s = (scalePercent / 100f).coerceIn(0.85f, 1.25f)
+    return Typography(
+        headlineMedium = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (24f * s).sp,
+            lineHeight = (30f * s).sp
+        ),
+        titleLarge = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (19f * s).sp,
+            lineHeight = (25f * s).sp
+        ),
+        titleMedium = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Medium,
+            fontSize = (15.5f * s).sp,
+            lineHeight = (21f * s).sp
+        ),
+        titleSmall = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (13.5f * s).sp,
+            lineHeight = (19f * s).sp
+        ),
+        bodyLarge = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = (14.5f * s).sp,
+            lineHeight = (22f * s).sp
+        ),
+        bodyMedium = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = (13.5f * s).sp,
+            lineHeight = (19.5f * s).sp
+        ),
+        bodySmall = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = (12f * s).sp,
+            lineHeight = (16.5f * s).sp
+        ),
+        labelLarge = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Medium,
+            fontSize = (13f * s).sp,
+            lineHeight = (18f * s).sp
+        ),
+        labelMedium = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Medium,
+            fontSize = (11.5f * s).sp,
+            lineHeight = (15.5f * s).sp
+        ),
+        labelSmall = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Medium,
+            fontSize = (10.5f * s).sp,
+            lineHeight = (14f * s).sp
+        )
     )
-)
+}
 
 @Composable
 fun K82VivaTheme(
@@ -188,7 +241,8 @@ fun K82VivaTheme(
     val amoled = settings.themeMode == AppThemeMode.AMOLED
 
     val ctx = LocalContext.current
-    val scheme = if (settings.paletteMode == ColorPaletteMode.MATERIAL_YOU && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val customSeed = settings.paletteMode.seedOrNull(activeSubject)
+    val scheme = if (customSeed == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val dyn = if (useDark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         if (amoled) {
             dyn.copy(
@@ -200,28 +254,15 @@ fun K82VivaTheme(
                 surfaceContainerHigh = Color(0xFF1D2228),
                 surfaceContainerHighest = Color(0xFF262C33)
             )
-        } else {
-            dyn
-        }
+        } else dyn
     } else {
-        val seed = when (settings.paletteMode) {
-            ColorPaletteMode.MATERIAL_YOU, ColorPaletteMode.OCEAN -> OceanSeed
-            ColorPaletteMode.ORCHID -> OrchidSeed
-            ColorPaletteMode.EMERALD -> EmeraldSeed
-            ColorPaletteMode.AMBER -> AmberSeed
-            ColorPaletteMode.CRIMSON -> CrimsonSeed
-            ColorPaletteMode.SUBJECT_ADAPTIVE -> when (activeSubject) {
-                Subject.ANATOMY -> OceanSeed
-                Subject.BIOCHEMISTRY -> OrchidSeed
-                Subject.PHYSIOLOGY -> EmeraldSeed
-            }
-        }
+        val seed = customSeed ?: CyanSeed
         if (useDark) buildDarkScheme(seed, amoled) else buildLightScheme(seed)
     }
 
     MaterialTheme(
         colorScheme = scheme,
-        typography = AppTypography,
+        typography = scaledTypography(settings.uiScalePercent),
         content = content
     )
 }

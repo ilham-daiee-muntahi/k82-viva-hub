@@ -7,8 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import com.k82.vivahub.ui.AdaptiveShell
 import com.k82.vivahub.ui.MainViewModel
+import com.k82.vivahub.ui.WorkspaceShell
 import com.k82.vivahub.ui.theme.K82VivaTheme
 
 class MainActivity : ComponentActivity() {
@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 settings = vm.uiSettings,
                 activeSubject = vm.activeSubject
             ) {
-                AdaptiveShell(
+                WorkspaceShell(
                     vm = vm,
                     onExportBackupJson = {
                         pendingExportText = vm.exportBackupJson()

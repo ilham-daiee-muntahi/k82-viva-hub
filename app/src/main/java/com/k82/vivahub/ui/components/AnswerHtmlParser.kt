@@ -23,7 +23,7 @@ data class RichText(
 sealed interface AnswerBlock {
     data class Subheader(val scopeId: String, val text: String) : AnswerBlock
     data class Paragraph(val scopeId: String, val richText: RichText) : AnswerBlock
-    data class BulletItem(val scopeId: String, val richText: RichText) : AnswerBlock
+    data class BulletGroup(val scopeId: String, val items: List<RichText>) : AnswerBlock
     data class Equation(val scopeId: String, val richText: RichText) : AnswerBlock
     data class DiagramSpec(val scopeId: String, val richText: RichText) : AnswerBlock
     data class Table(
@@ -40,7 +40,7 @@ sealed interface AnswerBlock {
 }
 
 object AnswerHtmlParser {
-    private val cache = LruCache<String, List<AnswerBlock>>(250)
+    private val cache = LruCache<String, List<AnswerBlock>>(300)
 
     fun parse(question: VivaQuestion): List<AnswerBlock> {
         cache.get(question.id)?.let { return it }
@@ -58,24 +58,23 @@ object AnswerHtmlParser {
     }
 
     private fun parsePlainPoints(points: List<String>): List<AnswerBlock> {
-        val out = mutableListOf<AnswerBlock>()
-        points.forEachIndexed { idx, raw ->
+        val items = mutableListOf<RichText>()
+        for (raw in points) {
             val trimmed = raw.trim()
-            if (trimmed.isEmpty()) return@forEachIndexed
+            if (trimmed.isEmpty()) continue
             val colonIdx = trimmed.indexOf(':')
             val spans = if (colonIdx in 1..48) {
                 listOf(InlineStyleSpan(0, colonIdx + 1, InlineStyleKind.BOLD))
             } else {
                 emptyList()
             }
-            out.add(AnswerBlock.BulletItem("ans_p_$idx", RichText(trimmed, spans)))
+            items.add(RichText(trimmed, spans))
         }
-        return out
+        return if (items.isEmpty()) emptyList() else listOf(AnswerBlock.BulletGroup("ans_pts", items))
     }
 
     private val blockRegex = Regex(
-        """<div\s+class=['"]ans-svg-wrap['"][^>]*>.*?</div>\s*(?=</div>|<div|<ul|<p|<table|$)|""" +
-            """<div\s+class=['"]ans-subhdr['"][^>]*>(.*?)</div>|""" +
+        """<div\s+class=['"]ans-subhdr['"][^>]*>(.*?)</div>|""" +
             """<div\s+class=['"]ans-eq['"][^>]*>(.*?)</div>|""" +
             """<div\s+class=['"]diagram-spec['"][^>]*>(.*?)</div>|""" +
             """<table[^>]*>(.*?)</table>|""" +
@@ -92,19 +91,18 @@ object AnswerHtmlParser {
     private val cellRegex = Regex("""<(th|td)[^>]*>(.*?)</\1>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
 
     fun parseHtml(html: String): List<AnswerBlock> {
-        val out = mutableListOf<AnswerBlock>()
+        val rawBlocks = mutableListOf<AnswerBlock>()
         var blockIdx = 0
         var tableIdx = 0
         var svgIdx = 0
 
-        // Extract top-level ans-svg-wrap cleanly via index scanning because nested divs exist inside ans-svg-wrap
         val segments = splitSvgWrappers(html)
         for (seg in segments) {
             if (seg.isSvgWrap) {
                 val svgMarkup = svgRegex.find(seg.content)?.value ?: continue
                 val title = svgTitleRegex.find(seg.content)?.groupValues?.get(1)?.let { parseInlineHtml(it).text } ?: ""
                 val cap = svgCapRegex.find(seg.content)?.groupValues?.get(1)?.let { parseInlineHtml(it).text } ?: ""
-                out.add(AnswerBlock.SvgDiagram(svgIdx++, title, svgMarkup, cap))
+                rawBlocks.add(AnswerBlock.SvgDiagram(svgIdx++, title, svgMarkup, cap))
                 continue
             }
 
@@ -114,54 +112,62 @@ object AnswerHtmlParser {
                 val gap = chunk.substring(lastEnd, m.range.first)
                 val gapPlain = stripTagsAndDecode(gap).trim()
                 if (gapPlain.isNotEmpty()) {
-                    out.add(AnswerBlock.Paragraph("ans_b_${blockIdx++}", RichText(gapPlain)))
+                    rawBlocks.add(AnswerBlock.Paragraph("ans_b_${blockIdx++}", RichText(gapPlain)))
                 }
                 lastEnd = m.range.last + 1
 
-                val full = m.value
                 when {
                     m.groups[1] != null -> {
                         val txt = parseInlineHtml(m.groups[1]!!.value).text.trim()
-                        if (txt.isNotEmpty()) out.add(AnswerBlock.Subheader("ans_b_${blockIdx++}", txt))
+                        if (txt.isNotEmpty()) rawBlocks.add(AnswerBlock.Subheader("ans_b_${blockIdx++}", txt))
                     }
                     m.groups[2] != null -> {
                         val rt = parseInlineHtml(m.groups[2]!!.value)
-                        if (rt.text.isNotEmpty()) out.add(AnswerBlock.Equation("ans_b_${blockIdx++}", rt))
+                        if (rt.text.isNotEmpty()) rawBlocks.add(AnswerBlock.Equation("ans_b_${blockIdx++}", rt))
                     }
                     m.groups[3] != null -> {
                         val rt = parseInlineHtml(m.groups[3]!!.value)
-                        if (rt.text.isNotEmpty()) out.add(AnswerBlock.DiagramSpec("ans_b_${blockIdx++}", rt))
+                        if (rt.text.isNotEmpty()) rawBlocks.add(AnswerBlock.DiagramSpec("ans_b_${blockIdx++}", rt))
                     }
                     m.groups[4] != null -> {
                         val table = parseTable(tableIdx++, m.groups[4]!!.value)
-                        if (table != null) out.add(table)
+                        if (table != null) rawBlocks.add(table)
                     }
                     m.groups[5] != null -> {
+                        val items = mutableListOf<RichText>()
                         for (li in liRegex.findAll(m.groups[5]!!.value)) {
                             val rt = parseInlineHtml(li.groupValues[1])
-                            if (rt.text.isNotEmpty()) out.add(AnswerBlock.BulletItem("ans_b_${blockIdx++}", rt))
+                            if (rt.text.isNotEmpty()) items.add(rt)
+                        }
+                        if (items.isNotEmpty()) {
+                            rawBlocks.add(AnswerBlock.BulletGroup("ans_ul_${blockIdx++}", items))
                         }
                     }
                     m.groups[6] != null -> {
                         val rt = parseInlineHtml(m.groups[6]!!.value)
-                        if (rt.text.isNotEmpty()) out.add(AnswerBlock.Paragraph("ans_b_${blockIdx++}", rt))
-                    }
-                    else -> {
-                        val svgM = svgRegex.find(full)
-                        if (svgM != null) {
-                            out.add(AnswerBlock.SvgDiagram(svgIdx++, "", svgM.value, ""))
-                        }
+                        if (rt.text.isNotEmpty()) rawBlocks.add(AnswerBlock.Paragraph("ans_b_${blockIdx++}", rt))
                     }
                 }
             }
             if (lastEnd < chunk.length) {
                 val tail = stripTagsAndDecode(chunk.substring(lastEnd)).trim()
                 if (tail.isNotEmpty()) {
-                    out.add(AnswerBlock.Paragraph("ans_b_${blockIdx++}", RichText(tail)))
+                    rawBlocks.add(AnswerBlock.Paragraph("ans_b_${blockIdx++}", RichText(tail)))
                 }
             }
         }
-        return out
+
+        // Coalesce adjacent BulletGroups into one unified BulletGroup for cross-bullet drag highlighting
+        val merged = mutableListOf<AnswerBlock>()
+        for (b in rawBlocks) {
+            val prev = merged.lastOrNull()
+            if (b is AnswerBlock.BulletGroup && prev is AnswerBlock.BulletGroup) {
+                merged[merged.lastIndex] = prev.copy(items = prev.items + b.items)
+            } else {
+                merged.add(b)
+            }
+        }
+        return merged
     }
 
     private data class HtmlSeg(val isSvgWrap: Boolean, val content: String)
@@ -179,7 +185,6 @@ object AnswerHtmlParser {
             if (m.range.first > cursor) {
                 result.add(HtmlSeg(false, html.substring(cursor, m.range.first)))
             }
-            // Walk nested <div ...> ... </div>
             var depth = 1
             var pos = m.range.last + 1
             val divTag = Regex("""<(/?)div\b[^>]*>""", RegexOption.IGNORE_CASE)
@@ -272,8 +277,7 @@ object AnswerHtmlParser {
 
     private fun stripTagsAndDecode(input: String): String {
         val noTags = input.replace(Regex("<[^>]+>"), "")
-        return decodeHtmlEntities(noTags)
-            .replace(Regex("[ \\t\\r\\n]+"), " ")
+        return decodeHtmlEntities(noTags).replace(Regex("[ \\t\\r\\n]+"), " ")
     }
 
     private fun decodeHtmlEntities(s: String): String {

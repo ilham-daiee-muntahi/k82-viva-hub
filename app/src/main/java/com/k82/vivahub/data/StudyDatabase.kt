@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.k82.vivahub.model.HighlightColor
 import com.k82.vivahub.model.HighlightSpan
 import com.k82.vivahub.model.QuestionUserState
+import com.k82.vivahub.model.StudyProgress
 import com.k82.vivahub.model.StudyStateSnapshot
 import com.k82.vivahub.model.Subject
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,7 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
                 item_id TEXT PRIMARY KEY,
                 subject TEXT NOT NULL,
                 mastered INTEGER NOT NULL DEFAULT 0,
+                progress_state TEXT NOT NULL DEFAULT '',
                 bookmarked INTEGER NOT NULL DEFAULT 0,
                 note TEXT NOT NULL DEFAULT '',
                 srs_reps INTEGER NOT NULL DEFAULT 0,
@@ -46,6 +48,7 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
                 srs_ease REAL NOT NULL DEFAULT 2.5,
                 srs_due INTEGER NOT NULL DEFAULT 0,
                 srs_lapses INTEGER NOT NULL DEFAULT 0,
+                last_grade TEXT NOT NULL DEFAULT '',
                 updated_at INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
@@ -81,7 +84,17 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE question_state ADD COLUMN progress_state TEXT NOT NULL DEFAULT ''")
+            } catch (_: Exception) {}
+            try {
+                db.execSQL("ALTER TABLE question_state ADD COLUMN last_grade TEXT NOT NULL DEFAULT ''")
+            } catch (_: Exception) {}
+            db.execSQL("UPDATE question_state SET progress_state = 'mastered' WHERE mastered = 1 AND progress_state = ''")
+        }
+    }
 
     private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
@@ -89,23 +102,32 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
         val db = readableDatabase
         val states = mutableMapOf<String, QuestionUserState>()
         db.rawQuery(
-            "SELECT item_id, subject, mastered, bookmarked, note, srs_reps, srs_interval, srs_ease, srs_due, srs_lapses FROM question_state",
+            "SELECT item_id, subject, mastered, progress_state, bookmarked, note, srs_reps, srs_interval, srs_ease, srs_due, srs_lapses, last_grade FROM question_state",
             null
         ).use { c ->
             while (c.moveToNext()) {
                 val id = c.getString(0)
                 val subj = Subject.fromId(c.getString(1))
+                val rawProg = c.getString(3)
+                val progress = if (!rawProg.isNullOrBlank()) {
+                    StudyProgress.fromDb(rawProg)
+                } else if (c.getInt(2) != 0) {
+                    StudyProgress.MASTERED
+                } else {
+                    StudyProgress.UNSEEN
+                }
                 states[id] = QuestionUserState(
                     itemId = id,
                     subject = subj,
-                    mastered = c.getInt(2) != 0,
-                    bookmarked = c.getInt(3) != 0,
-                    note = c.getString(4) ?: "",
-                    srsReps = c.getInt(5),
-                    srsIntervalDays = c.getDouble(6),
-                    srsEase = c.getDouble(7),
-                    srsDueMs = c.getLong(8),
-                    srsLapses = c.getInt(9)
+                    progress = progress,
+                    bookmarked = c.getInt(4) != 0,
+                    note = c.getString(5) ?: "",
+                    srsReps = c.getInt(6),
+                    srsIntervalDays = c.getDouble(7),
+                    srsEase = c.getDouble(8),
+                    srsDueMs = c.getLong(9),
+                    srsLapses = c.getInt(10),
+                    lastGrade = c.getString(11) ?: ""
                 )
             }
         }
@@ -143,10 +165,19 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
         )
     }
 
-    fun toggleMastered(itemId: String, subject: Subject) {
+    fun setProgress(itemId: String, subject: Subject, target: StudyProgress) {
         updateQuestionState(itemId, subject) { cur ->
-            cur.copy(mastered = !cur.mastered)
+            val next = if (cur.progress == target) StudyProgress.UNSEEN else target
+            cur.copy(progress = next)
         }
+    }
+
+    fun toggleMastered(itemId: String, subject: Subject) {
+        setProgress(itemId, subject, StudyProgress.MASTERED)
+    }
+
+    fun toggleRevision(itemId: String, subject: Subject) {
+        setProgress(itemId, subject, StudyProgress.REVISION)
     }
 
     fun toggleBookmark(itemId: String, subject: Subject) {
@@ -197,7 +228,12 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
     }
 
     private fun isDefaultState(s: QuestionUserState): Boolean =
-        !s.mastered && !s.bookmarked && s.note.isBlank() && s.srsReps == 0 && s.srsDueMs == 0L && s.srsLapses == 0
+        s.progress == StudyProgress.UNSEEN &&
+            !s.bookmarked &&
+            s.note.isBlank() &&
+            s.srsReps == 0 &&
+            s.srsDueMs == 0L &&
+            s.srsLapses == 0
 
     private fun persistQuestionState(s: QuestionUserState) {
         val db = writableDatabase
@@ -209,6 +245,7 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
             put("item_id", s.itemId)
             put("subject", s.subject.id)
             put("mastered", if (s.mastered) 1 else 0)
+            put("progress_state", s.progress.dbValue)
             put("bookmarked", if (s.bookmarked) 1 else 0)
             put("note", s.note)
             put("srs_reps", s.srsReps)
@@ -216,6 +253,7 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
             put("srs_ease", s.srsEase)
             put("srs_due", s.srsDueMs)
             put("srs_lapses", s.srsLapses)
+            put("last_grade", s.lastGrade)
             put("updated_at", System.currentTimeMillis())
         }
         db.insertWithOnConflict("question_state", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
@@ -333,6 +371,6 @@ class StudyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null,
 
     companion object {
         private const val DB_NAME = "k82_viva_study.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }

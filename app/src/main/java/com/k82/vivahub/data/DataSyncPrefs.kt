@@ -76,20 +76,22 @@ class DataSyncPrefs(context: Context) {
     fun loadUiSettings(): UiSettings = UiSettings(
         themeMode = AppThemeMode.fromName(prefs.getString(KEY_UI_THEME, null)),
         paletteMode = ColorPaletteMode.fromName(prefs.getString(KEY_UI_PALETTE, null)),
-        answerFontSizeSp = prefs.getFloat(KEY_UI_FONT_SIZE, 15f).coerceIn(12f, 22f),
+        uiScalePercent = prefs.getInt(KEY_UI_SCALE_PCT, 100).coerceIn(85, 125),
+        answerFontSizeSp = prefs.getFloat(KEY_UI_FONT_SIZE, 14f).coerceIn(12f, 22f),
         readingFont = ReadingFont.fromName(prefs.getString(KEY_UI_FONT_FAMILY, null)),
         cardDensity = CardDensity.fromName(prefs.getString(KEY_UI_DENSITY, null)),
-        inlineExpandInBank = prefs.getBoolean(KEY_UI_INLINE_EXPAND, false)
+        uiMotionEnabled = prefs.getBoolean(KEY_UI_MOTION, true)
     )
 
     fun saveUiSettings(s: UiSettings) {
         prefs.edit()
             .putString(KEY_UI_THEME, s.themeMode.name)
             .putString(KEY_UI_PALETTE, s.paletteMode.name)
+            .putInt(KEY_UI_SCALE_PCT, s.uiScalePercent)
             .putFloat(KEY_UI_FONT_SIZE, s.answerFontSizeSp)
             .putString(KEY_UI_FONT_FAMILY, s.readingFont.name)
             .putString(KEY_UI_DENSITY, s.cardDensity.name)
-            .putBoolean(KEY_UI_INLINE_EXPAND, s.inlineExpandInBank)
+            .putBoolean(KEY_UI_MOTION, s.uiMotionEnabled)
             .apply()
     }
 
@@ -148,9 +150,10 @@ class DataSyncPrefs(context: Context) {
         private const val KEY_FILE_HASHES = "file_hashes"
         private const val KEY_UI_THEME = "ui_theme"
         private const val KEY_UI_PALETTE = "ui_palette"
+        private const val KEY_UI_SCALE_PCT = "ui_scale_pct"
         private const val KEY_UI_FONT_SIZE = "ui_font_size"
         private const val KEY_UI_FONT_FAMILY = "ui_font_family"
         private const val KEY_UI_DENSITY = "ui_density"
-        private const val KEY_UI_INLINE_EXPAND = "ui_inline_expand"
+        private const val KEY_UI_MOTION = "ui_motion"
     }
 }

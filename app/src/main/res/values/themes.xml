@@ -1,18 +1,6 @@
 <resources>
     <style name="Theme.K82VivaHub" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#00658B</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#C4E7FF</item>
-        <item name="colorOnPrimaryContainer">#001E2C</item>
-        <item name="colorSecondaryContainer">#D2E5F4</item>
-        <item name="colorOnSecondaryContainer">#0B1E29</item>
-        <item name="colorSurface">#F7F9FC</item>
-        <item name="colorOnSurface">#181C20</item>
-        <item name="colorOnSurfaceVariant">#41484D</item>
-        <item name="colorOutlineVariant">#C1C7CE</item>
-    </style>
-
-    <style name="ThemeOverlay.K82VivaHub.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="android:windowIsFloating">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>
